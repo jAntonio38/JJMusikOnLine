@@ -1766,8 +1766,7 @@ object AppSettings {
         // One test build kept the visualizers among the layouts.
         val savedVisualizer = prefs.getString(KEY_VISUALIZER, null) ?: savedLayout
         visualizer.value = PlayerVisualizer.entries.firstOrNull { it.name == savedVisualizer } ?: PlayerVisualizer.OFF
-        nowPlayingLayout.value = NowPlayingLayout.entries.firstOrNull { it.name == savedLayout }
-            ?: NowPlayingLayout.DEFAULT
+        nowPlayingLayout.value = offeredLayout(savedLayout)
         val defaultVinyl = VinylAppearance()
         val vinylColor = prefs.getString(VINYL_COLOR_MODE, null)
         val vinylFinish = prefs.getString(VINYL_FINISH, null)

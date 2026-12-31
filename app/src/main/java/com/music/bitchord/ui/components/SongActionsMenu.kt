@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.material.icons.rounded.Palette
+import com.music.bitchord.ui.theme.SignalShapes
 import com.music.bitchord.ui.icons.BrokenHeart
 import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.ui.components.trackArtSize
@@ -207,6 +209,7 @@ fun SongActionsMenu(
      */
     resolvingLinks: Boolean = false,
     onNowPlayingLayout: (() -> Unit)? = null,
+    onThemes: (() -> Unit)? = null,
     onVideoMode: (() -> Unit)? = null,
     onEqualizer: (() -> Unit)? = null,
     equalizerValue: String? = null,
@@ -324,6 +327,9 @@ fun SongActionsMenu(
             if (startsGroup()) IosMenuSeparator()
             onNowPlayingLayout?.let {
                 ActionRow(SfIcons.Appearance, stringResource(R.string.now_playing_layout), accent = palette.accent, onClick = it)
+            }
+            onThemes?.let {
+                ActionRow(Icons.Rounded.Palette, stringResource(R.string.color_theme), accent = palette.accent, onClick = it)
             }
             if (showVideoActions) onVideoMode?.let {
                 ActionRow(SfIcons.Video, stringResource(R.string.video_mode), accent = palette.accent, onClick = it)
@@ -675,9 +681,35 @@ fun SongActionsMenu(
             // the picker in place.
             if (pickingSleepTimer) {
                 SleepTimerPicker(palette = palette, onBack = { pickingSleepTimer = false })
+            } else if (LocalMenuCard.current) {
+                MenuSongHeader(song)
+                val column = this
+                MenuTiles { column.rows() }
             } else {
                 rows()
             }
+        }
+    }
+}
+
+/** The song a menu card is about, at its head. */
+@Composable
+private fun MenuSongHeader(song: Song) {
+    val colors = iosMenuColors()
+    Row(
+        Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AsyncImage(
+            model = com.music.bitchord.ui.graphics.rememberCompactArtworkRequest(song.artworkAt(ROW_ART_PX), ROW_ART_PX),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.trackArtSize(56.dp, song.isVideo).clip(SignalShapes.Thumb).background(colors.label.copy(alpha = 0.08f)),
+        )
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(song.title, style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp), color = colors.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(song.artist, style = MaterialTheme.typography.bodyMedium, color = colors.secondaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

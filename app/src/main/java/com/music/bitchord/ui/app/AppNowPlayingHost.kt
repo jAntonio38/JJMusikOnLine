@@ -1,6 +1,5 @@
 package com.music.bitchord.ui.app
 
-import com.music.bitchord.data.settings.usesDefaultFrame
 import com.music.bitchord.ui.player.PlayerShortcuts
 import com.music.bitchord.ui.player.LocalPlayerShortcuts
 import android.app.Activity
@@ -277,7 +276,6 @@ internal fun AppPortraitNowPlayingSheet(
             }
             IosMenuPopover(
                 item = shell.chromeModals.songActions?.takeIf { shell.songMenuOrigin == null && shell.menuFromPlayer },
-                anchor = shell.songMenuAnchor,
                 onDismiss = { shell.chromeModals.songActions = null },
                 hazeState = playerMenuHaze,
             ) { song ->
@@ -817,7 +815,7 @@ internal fun PlayerWindowEffects(
             fullVideoMode.value = false
             playerOrientationOverride.intValue = 0
         }
-        val active = showNowPlaying && !nowPlayingLayout.usesDefaultFrame
+        val active = showNowPlaying && nowPlayingLayout != NowPlayingLayout.DEFAULT
         hostActivity?.requestedOrientation = when {
             !active || playerOrientationOverride.intValue == 0 -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             playerOrientationOverride.intValue > 0 -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE

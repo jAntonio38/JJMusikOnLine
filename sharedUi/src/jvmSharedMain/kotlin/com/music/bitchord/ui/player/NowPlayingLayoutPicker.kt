@@ -1,6 +1,6 @@
 package com.music.bitchord.ui.player
 
-import com.music.bitchord.data.settings.usesDefaultFrame
+import com.music.bitchord.data.settings.OfferedLayouts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -63,11 +63,10 @@ import org.jetbrains.compose.resources.stringResource
 fun nowPlayingLayoutLabel(layout: NowPlayingLayout): String = stringResource(
     when (layout) {
         NowPlayingLayout.DEFAULT -> Res.string.layout_default
-        NowPlayingLayout.SUBWOOFER -> Res.string.layout_subwoofer
         NowPlayingLayout.VINYL -> Res.string.layout_vinyl
         NowPlayingLayout.POSTER -> Res.string.layout_poster
         NowPlayingLayout.TAPE_DECK -> Res.string.layout_tape_deck
-        NowPlayingLayout.SPEAKER -> Res.string.layout_speaker
+        NowPlayingLayout.SPEAKER -> Res.string.layout_subwoofer
     },
 )
 
@@ -100,8 +99,8 @@ fun NowPlayingLayoutPicker(
     defaultSeekbarStyle: SeekbarStyle? = null,
     availableHeight: androidx.compose.ui.unit.Dp? = null,
 ) {
-    val layouts = NowPlayingLayout.entries
-    val pages = rememberPagerState(initialPage = initialPage.ordinal) { layouts.size }
+    val layouts = OfferedLayouts
+    val pages = rememberPagerState(initialPage = layouts.indexOf(initialPage).coerceAtLeast(0)) { layouts.size }
     val scope = rememberCoroutineScope()
     // One artwork read shared by every layout card; cards no longer each run their
     // own palette analysis when they enter composition during a swipe.
@@ -354,7 +353,7 @@ private fun LayoutPreview(
             ).clearAndSetSemantics {},
         content = {
             BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
-                if (layout.usesDefaultFrame) {
+                if (layout == NowPlayingLayout.DEFAULT) {
                     val position = remember { PlaybackPosition().apply { report(85_500L) } }
                     NowPlayingScreen(
                         song = track, isPlaying = false, isLoading = false, position = position,

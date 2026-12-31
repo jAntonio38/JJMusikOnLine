@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.player
 
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.lerp
 import com.music.bitchord.ui.theme.SignalTheme
 import com.music.bitchord.ui.theme.SignalColors
@@ -184,9 +187,9 @@ internal fun SpectrumBars(trackKey: String, isPlaying: Boolean, modifier: Modifi
     val intensity by PlayerSettings.subwooferIntensity.collectAsStateWithLifecycle()
     val strength by rememberUpdatedState(intensity.reach)
     Box(modifier.drawWithCache {
-        val base = size.height * 0.72f
-        val tallest = size.height * 0.60f
-        val room = size.width * 0.90f
+        val base = size.height * 0.76f
+        val tallest = size.height * 0.66f
+        val room = size.width * 0.91f
         val slot = room / (BAR_COUNT - 1f / 3f)
         val width = slot * 2f / 3f
         val left = (size.width - room) / 2f
@@ -196,7 +199,7 @@ internal fun SpectrumBars(trackKey: String, isPlaying: Boolean, modifier: Modifi
             listOf(colors.end.copy(alpha = 0.34f), Color.Transparent), startY = base, endY = base + tallest * 0.38f,
         )
         onDrawBehind {
-            drawSpectrumPanel(colors, size.width * CoverSkinKind.BARS.corner)
+            drawSpectrumPanel(colors, size.minDimension * CoverSkinKind.BARS.corner)
             feed.tick.longValue
             val motion = feed.motion
             for (i in 0 until BAR_COUNT) {
@@ -237,11 +240,11 @@ internal fun SpectrumCircle(
             val side = size.minDimension
             val ring = side * 0.243f
             val foot = side * 0.268f
-            val reach = side * 0.185f
+            val reach = side * 0.215f
             val thick = side * 0.0105f
             val sweep = Brush.linearGradient(listOf(colors.start, colors.end), Offset(side * 0.2f, side * 0.15f), Offset(side * 0.8f, side * 0.85f))
             onDrawBehind {
-                drawSpectrumPanel(colors, size.width * CoverSkinKind.CIRCLE.corner)
+                drawSpectrumPanel(colors, size.minDimension * CoverSkinKind.CIRCLE.corner)
                 feed.tick.longValue
                 for (i in 0 until RAY_COUNT) {
                     val level = (feed.motion.ray(i) * strength).coerceAtMost(1f)
@@ -258,17 +261,18 @@ internal fun SpectrumCircle(
                 }
                 drawCircle(sweep, ring, style = Stroke(side * 0.010f))
                 // The two arcs of the logo's signal, one each side, that light up on the hits.
-                val arc = side * 0.462f
+                // Out by the panel's sides where it is wider than the circle needs.
+                val arc = (size.width * 0.462f).coerceAtMost(side * 0.62f)
                 val flash = (feed.flash * strength).coerceIn(0f, 1f)
-                for (start in floatArrayOf(-42f, 138f)) {
+                for (start in floatArrayOf(-34f, 146f)) {
                     if (flash > 0.02f) {
                         drawArc(
-                            sweep, start, 84f, false, center - Offset(arc, arc), Size(arc * 2f, arc * 2f),
+                            sweep, start, 68f, false, center - Offset(arc, arc), Size(arc * 2f, arc * 2f),
                             alpha = 0.22f * flash, style = Stroke(side * 0.034f, cap = StrokeCap.Round),
                         )
                     }
                     drawArc(
-                        sweep, start, 84f, false, center - Offset(arc, arc), Size(arc * 2f, arc * 2f),
+                        sweep, start, 68f, false, center - Offset(arc, arc), Size(arc * 2f, arc * 2f),
                         alpha = 0.34f + 0.66f * flash, style = Stroke(side * 0.011f, cap = StrokeCap.Round),
                     )
                 }
@@ -278,8 +282,15 @@ internal fun SpectrumCircle(
     ) {
         Crossfade(targetState = art, animationSpec = tween(320), label = "circleCover") { cover ->
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                LayoutArtwork(cover, Modifier.fillMaxSize(0.435f).clip(CircleShape), allowAutoMix = false)
+                LayoutArtwork(cover, Modifier.squareOf(0.435f).clip(CircleShape), allowAutoMix = false)
             }
         }
     }
+}
+
+/** A square [share] of the shorter side across, however wide the room is. */
+private fun Modifier.squareOf(share: Float): Modifier = layout { measurable, constraints ->
+    val side = (minOf(constraints.maxWidth, constraints.maxHeight) * share).roundToInt()
+    val placeable = measurable.measure(Constraints.fixed(side, side))
+    layout(side, side) { placeable.place(0, 0) }
 }

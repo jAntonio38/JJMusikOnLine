@@ -1,14 +1,14 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.data.settings.offeredLayout
+import com.music.bitchord.data.settings.OfferedLayouts
+import androidx.compose.ui.geometry.Size
 import com.music.bitchord.data.settings.NowPlayingLayout
 import com.music.bitchord.data.settings.SubwooferIntensity
-import com.music.bitchord.data.settings.PlayerVisualizer
-import com.music.bitchord.data.settings.usesDefaultFrame
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class SubwooferTest {
@@ -66,32 +66,22 @@ class SubwooferTest {
     }
 
     @Test
-    fun `the cone reaches the hit and is back in about a third of a second`() {
-        val spring = SubwooferSpring()
-        spring.hit(1f)
-        var top = 0f
-        repeat(120) { spring.step(1f / 240f); top = maxOf(top, spring.pos) }
-        assertEquals(1f, top, 0.08f)
-        assertTrue(abs(spring.pos) < 0.08f, "still at ${spring.pos}")
-    }
-
-    @Test
-    fun `the cap keeps to its few per cent at every strength`() {
-        assertTrue(SUBWOOFER_CAP_TRAVEL * SubwooferIntensity.NORMAL.travel in 0.05f..0.07f)
-        assertTrue(SUBWOOFER_CONE_TRAVEL * SubwooferIntensity.NORMAL.travel in 0.02f..0.03f)
+    fun `the movement settings go from less to more`() {
         assertTrue(SubwooferIntensity.SOFT.travel < 1f && SubwooferIntensity.STRONG.travel > 1f)
+        assertTrue(SubwooferIntensity.SOFT.reach < 1f && SubwooferIntensity.STRONG.reach > 1f)
     }
 
     @Test
-    fun `a visualizer is shown over any layout and the layout comes back without it`() {
-        for (layout in NowPlayingLayout.entries) {
-            assertEquals(CoverSkinKind.BARS, coverSkinOf(layout, PlayerVisualizer.BARS))
-            assertEquals(CoverSkinKind.CIRCLE, coverSkinOf(layout, PlayerVisualizer.CIRCLE))
-        }
-        assertEquals(CoverSkinKind.SUBWOOFER, coverSkinOf(NowPlayingLayout.SUBWOOFER, PlayerVisualizer.OFF))
-        assertEquals(null, coverSkinOf(NowPlayingLayout.DEFAULT, PlayerVisualizer.OFF))
-        assertEquals(null, coverSkinOf(NowPlayingLayout.VINYL, PlayerVisualizer.OFF))
-        assertTrue(NowPlayingLayout.SUBWOOFER.usesDefaultFrame)
-        assertFalse(NowPlayingLayout.SPEAKER.usesDefaultFrame)
+    fun `a visualizer's panel takes the room there is without standing up tall`() {
+        assertEquals(Size(1000f, 700f), skinPanel(1000f, 700f))
+        assertEquals(Size(1000f, 1120f), skinPanel(1000f, 1800f))
+    }
+
+    @Test
+    fun `three layouts are offered and the old names lead to them`() {
+        assertEquals(listOf(NowPlayingLayout.DEFAULT, NowPlayingLayout.SPEAKER, NowPlayingLayout.VINYL), OfferedLayouts)
+        assertEquals(NowPlayingLayout.SPEAKER, offeredLayout("SUBWOOFER"))
+        assertEquals(NowPlayingLayout.VINYL, offeredLayout("VINYL"))
+        for (gone in listOf("POSTER", "TAPE_DECK", "BARS", "", null)) assertEquals(NowPlayingLayout.DEFAULT, offeredLayout(gone))
     }
 }

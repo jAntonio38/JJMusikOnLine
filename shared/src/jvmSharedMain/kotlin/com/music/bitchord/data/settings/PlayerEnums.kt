@@ -27,11 +27,20 @@ enum class AudioQuality(
     ;
 }
 
-enum class NowPlayingLayout { DEFAULT, SUBWOOFER, VINYL, POSTER, TAPE_DECK, SPEAKER }
+enum class NowPlayingLayout { DEFAULT, VINYL, POSTER, TAPE_DECK, SPEAKER }
 
-/** Whether this layout is built on the Default player: that player, or it with a subwoofer where its cover is. */
-val NowPlayingLayout.usesDefaultFrame: Boolean
-    get() = this == NowPlayingLayout.DEFAULT || this == NowPlayingLayout.SUBWOOFER
+/**
+ * The layouts there are to pick from, in order. The others still work where they are asked for by name — Android TV has
+ * its own list — but the phone no longer offers them.
+ */
+val OfferedLayouts: List<NowPlayingLayout> = listOf(NowPlayingLayout.DEFAULT, NowPlayingLayout.SPEAKER, NowPlayingLayout.VINYL)
+
+/** The layout saved as [name], or the one that stands in for it now that it is not offered. */
+fun offeredLayout(name: String?): NowPlayingLayout = when (name) {
+    // The first subwoofer, before it took the speaker's looks.
+    "SUBWOOFER" -> NowPlayingLayout.SPEAKER
+    else -> OfferedLayouts.firstOrNull { it.name == name } ?: NowPlayingLayout.DEFAULT
+}
 
 /** What the player shows of the sound in place of its layout's picture. Not a layout: any of them comes back when it is off. */
 enum class PlayerVisualizer { OFF, BARS, CIRCLE }

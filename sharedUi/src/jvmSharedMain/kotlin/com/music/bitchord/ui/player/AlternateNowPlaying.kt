@@ -5,6 +5,11 @@
  */
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.theme.SignalShapes
+import com.music.bitchord.ui.theme.OnSignal
+import com.music.bitchord.ui.theme.SignalBrush
+import com.music.bitchord.ui.theme.SignalBackdrop
+import com.music.bitchord.ui.theme.SignalTheme
 import com.music.bitchord.ui.components.SignalLoader
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -527,6 +532,10 @@ private fun AlternatePlayerBackdrop(
     reduceAnimation: Boolean,
     preview: Boolean,
 ) {
+    if (SignalTheme.paintsPlayer && !isPoster) {
+        SignalBackdrop()
+        return
+    }
     when (playerTheme) {
         PlayerTheme.SOLID -> {
             // Vinyl, Tape deck, and Speaker use the parent Box's solid dark artwork-tinted
@@ -962,7 +971,7 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
                     }
                     val previous: @Composable () -> Unit = {
                         PlaybackPill(
-                            Res.drawable.ic_player_previous, stringResource(Res.string.widget_previous), previousEnabled,
+                            Res.drawable.ic_track_previous, stringResource(Res.string.widget_previous), previousEnabled,
                             reduced = reduceAnimation,
                             extraOffsetX = prevNudge.value.dp,
                         ) {
@@ -992,12 +1001,13 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
                                 stringResource(if (isPlaying) Res.string.pause else Res.string.play),
                                 true,
                                 reduced = reduceAnimation,
+                                plate = true,
                             ) { haptics.play(if (isPlaying) Haptic.Pause else Haptic.Resume); onPlayPause() }
                         }
                     }
                     val next: @Composable () -> Unit = {
                         PlaybackPill(
-                            Res.drawable.ic_player_next, stringResource(Res.string.widget_next), nextEnabled,
+                            Res.drawable.ic_track_next, stringResource(Res.string.widget_next), nextEnabled,
                             reduced = reduceAnimation,
                             extraOffsetX = nextNudge.value.dp,
                         ) {
@@ -2043,13 +2053,15 @@ private fun PlaybackPill(
     reduced: Boolean = false,
     extraScale: Float = 1f,
     extraOffsetX: Dp = 0.dp,
+    /** The one button on the gradient: play. */
+    plate: Boolean = false,
     onClick: () -> Unit,
 ) {
-    val iconSize = if (LocalPlaybackPillWidth.current < 44.dp) 19.dp else 22.dp
-    PlaybackPillFrame(onClick, enabled, reduced = reduced, extraScale = extraScale, extraOffsetX = extraOffsetX) {
+    val iconSize = if (LocalPlaybackPillWidth.current < 44.dp) 21.dp else 25.dp
+    PlaybackPillFrame(onClick, enabled, reduced = reduced, extraScale = extraScale, extraOffsetX = extraOffsetX, plate = plate) {
         Icon(
             painterResource(icon), description, modifier = Modifier.size(iconSize),
-            tint = LocalPlayerAccent.current.copy(alpha = if (enabled) 1f else 0.32f),
+            tint = if (plate) OnSignal else LocalPlayerAccent.current.copy(alpha = if (enabled) 1f else 0.32f),
         )
     }
 }
@@ -2062,12 +2074,13 @@ private fun PlaybackPillFrame(
     reduced: Boolean = false,
     extraScale: Float = 1f,
     extraOffsetX: Dp = 0.dp,
+    plate: Boolean = false,
     icon: @Composable () -> Unit,
 ) {
     val pillW = LocalPlaybackPillWidth.current
     val pillH = (pillW * 0.92f).coerceIn(38.dp, 48.dp)
-    val capsuleW = (pillW - 6.dp).coerceAtLeast(32.dp)
-    val capsuleH = (pillH - 9.dp).coerceAtLeast(31.dp)
+    val capsuleW = (pillW - 4.dp).coerceAtLeast(32.dp)
+    val capsuleH = (pillH - 3.dp).coerceAtLeast(32.dp)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val pressScale by animateFloatAsState(
@@ -2090,7 +2103,13 @@ private fun PlaybackPillFrame(
                     scaleY = s
                     translationX = extraOffsetX.toPx()
                 }
-                .background(LocalPlayerAccent.current.copy(alpha = 0.13f), CircleShape),
+                .then(
+                    if (plate) {
+                        Modifier.background(SignalBrush, SignalShapes.Control)
+                    } else {
+                        Modifier.background(LocalPlayerAccent.current.copy(alpha = 0.13f), SignalShapes.Control)
+                    },
+                ),
             contentAlignment = Alignment.Center,
         ) { icon() }
     }

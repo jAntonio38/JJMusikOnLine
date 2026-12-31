@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.app
 
+import com.music.bitchord.ui.player.openPlayerThemes
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
@@ -386,6 +387,9 @@ internal fun AppSongMenuBody(
         onNowPlayingLayout = if (fromPlayer) {
             { modals.songActions = null; shell.showPlayerLayouts = true }
         } else null,
+        onThemes = if (fromPlayer && !fromQueue) {
+            { modals.songActions = null; openPlayerThemes() }
+        } else null,
         onVideoMode = if (fromPlayer &&
             !shell.fullVideoMode &&
             MusicVideoEngine.companionVideoId.value == null &&
@@ -628,7 +632,6 @@ internal fun AppPageSongMenus(
         }
         IosMenuPopover(
             item = modals.songActions?.takeIf { shell.songMenuOrigin == null && !(shell.menuFromPlayer && playerRaised) },
-            anchor = shell.songMenuAnchor,
             onDismiss = { modals.songActions = null },
             backdrop = shell.pageBackdrop,
             hazeState = shell.hazeState,
@@ -933,7 +936,6 @@ internal fun AppBrowseActionsHost(
         }
         IosMenuPopover(
             item = shell.browseActions?.takeIf { shell.browseMenuOrigin == null && !shell.browseRenameInSheet },
-            anchor = shell.browseMenuAnchor,
             onDismiss = { shell.browseActions = null },
             backdrop = shell.pageBackdrop,
             hazeState = shell.hazeState,

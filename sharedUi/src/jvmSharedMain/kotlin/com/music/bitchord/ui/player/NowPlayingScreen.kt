@@ -4,7 +4,6 @@ import com.music.bitchord.data.settings.PlayerVisualizer
 import com.music.bitchord.ui.theme.SignalBackdrop
 import com.music.bitchord.ui.theme.SignalPalette
 import com.music.bitchord.ui.theme.SignalTheme
-import com.music.bitchord.data.settings.usesDefaultFrame
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
@@ -339,9 +338,7 @@ internal fun computeHeroFadeFraction(
  */
 private fun playerInk(plain: Boolean, layout: NowPlayingLayout, artwork: Color): Color = when {
     plain -> Color.White
-    layout.usesDefaultFrame -> SignalTheme.colors.text
-    // The other layouts take the cover's ink until a theme has been picked over it.
-    SignalTheme.palette != SignalPalette.SIGNAL && SignalTheme.palette != SignalPalette.COVER -> SignalTheme.colors.start
+    layout == NowPlayingLayout.DEFAULT || SignalTheme.paintsPlayer -> SignalTheme.colors.text
     else -> artwork
 }
 
@@ -1319,7 +1316,7 @@ fun NowPlayingScreen(
                 modifier = modifier,
                 companionVideoId = companionVideoId,
                 layout = if (visualizer == PlayerVisualizer.OFF) layout else NowPlayingLayout.DEFAULT,
-                skin = coverSkinOf(layout, visualizer),
+                skin = coverSkinOf(visualizer),
                 onOpenLayoutPicker = onOpenLayoutPicker,
                 onToggleRotate = onToggleRotate,
                 fullVideoMode = fullVideoMode,
@@ -1622,7 +1619,7 @@ private fun rememberNowPlayingMediaState(
         val seekToLyric: (Long) -> Unit = { lineTimeMs ->
             onSeek(adjustedLyricsSeekTarget(lineTimeMs, lyricsOffsetMs))
         }
-        val alternateLayout = !layout.usesDefaultFrame
+        val alternateLayout = layout != NowPlayingLayout.DEFAULT
         val pictureId = companionVideoId ?: song.videoId
         val videoAllowed = !layoutPreview
         val videoMode = videoAllowed && (companionVideoId != null || showsMusicVideo(song))
@@ -2544,7 +2541,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
         if (layoutPreview || videoPresentation || !openSettled) return@LaunchedEffect
         // Let the current track's transition animation finish before using CPU for neighbor prewarm.
         delay(350L)
-        val needFullBlur = layout.usesDefaultFrame
+        val needFullBlur = layout == NowPlayingLayout.DEFAULT
         if (prewarmNextRawUrl != null) {
             prewarmTrackBackdrop(prewarmContext, prewarmNextRawUrl, artPx, includeFullBlur = needFullBlur)
         }
@@ -4338,7 +4335,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                             0.dp
                         }
                         val maxArtWidth = if (!heroMode && !videoPresentation) {
-                            minOf(maxWidth + (skin?.overhang ?: 16.dp), PLAYER_MAX_WIDTH)
+                            minOf(maxWidth + (if (skin != null) SKIN_OVERHANG else 16.dp), PLAYER_MAX_WIDTH)
                         } else {
                             maxWidth
                         }
@@ -4516,11 +4513,12 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                                 size = Size(side, side),
                             )
                             val useNativeAspect = nativeAspectArt && !heroMode && !videoMode && !spotifyCanvasPresentation
-                            if (!useNativeAspect && (!videoMode || squareVideo)) return@with square
-                            val expandedRect = if (useNativeAspect) {
-                                val maxArtW = minOf(boxWidthPx.toFloat(), maxArtWidth.toPx())
+                            val fillsArea = skin != null && !videoPresentation
+                            if (!useNativeAspect && !fillsArea && (!videoMode || squareVideo)) return@with square
+                            val expandedRect = if (useNativeAspect || fillsArea) {
+                                val maxArtW = if (fillsArea) maxArtWidth.toPx() else minOf(boxWidthPx.toFloat(), maxArtWidth.toPx())
                                 val availH = expandedLayout.artAreaHeight.toPx()
-                                val fitted = fitNativeAspectBox(maxArtW, availH, art.nativeAspect)
+                                val fitted = if (fillsArea) skinPanel(maxArtW, availH) else fitNativeAspectBox(maxArtW, availH, art.nativeAspect)
                                 Rect(
                                     offset = Offset(
                                         (boxWidthPx - fitted.width) / 2f,
@@ -4607,7 +4605,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                         // it docks.
                         fun sleeveShown(): Float = bannerShown() * dockT()
                         fun sleeveCorner(): Dp {
-                            val corner = cardCorner(dockFrame.sleeve.width, density, skin) * (1f - sleeveShown())
+                            val corner = cardCorner(dockFrame.sleeve.minDimension, density, skin) * (1f - sleeveShown())
                             val t = dockT()
                             return if (dock == null || t >= 1f) corner else lerp(dock.miniArtCorner(), corner, t)
                         }

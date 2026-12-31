@@ -39,7 +39,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.NowPlayingLayout
-import com.music.bitchord.data.settings.usesDefaultFrame
 import com.music.bitchord.sharedui.resources.*
 import com.music.bitchord.ui.theme.SignalPalette
 import com.music.bitchord.ui.theme.SignalShapes
@@ -119,6 +118,9 @@ fun SignalThemeList(onPick: (SignalPalette) -> Unit, modifier: Modifier = Modifi
     }
 }
 
+/** Opens the player's list of themes from outside it, as its menu does. */
+fun openPlayerThemes() { PlayerThemes.open = true }
+
 /** Whether the player's list of themes is up: opened from its header, drawn with its other drawers. */
 internal object PlayerThemes {
     var open by mutableStateOf(false)
@@ -141,7 +143,7 @@ internal fun PlayerThemesDrawer(hazeState: HazeState) {
 internal fun playerTopStrip(header: Boolean) = if (header) 58.dp else DISMISS_STRIP_HEIGHT
 
 /** Whether the player wears its header. Full-screen art comes up under the status bar and keeps the plain handle. */
-internal fun showsPlayerHeader(layout: NowPlayingLayout, fullBleed: Boolean): Boolean = layout.usesDefaultFrame && !fullBleed
+internal fun showsPlayerHeader(layout: NowPlayingLayout, fullBleed: Boolean): Boolean = layout == NowPlayingLayout.DEFAULT && !fullBleed
 
 /** The head of the player: the way down, where the music is coming from, and the themes. */
 @Composable

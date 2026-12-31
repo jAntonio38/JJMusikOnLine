@@ -107,7 +107,7 @@
     <string name="usb_bitperfect">USB Bit-Perfect</string>
     <string name="usb_direct">Direct USB</string>
     <string name="hdmi_output">HDMI</string>
-    <string name="personal_phone">%1$s’s Phone</string>
+    <string name="personal_phone">Teléfono de %1$s</string>
     <string name="this_phone">Este teléfono</string>
     <string name="albums">Álbumes</string>
     <string name="artists">Artistas</string>

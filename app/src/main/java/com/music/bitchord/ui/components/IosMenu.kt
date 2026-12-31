@@ -1,5 +1,11 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.SignalShapes
+import com.music.bitchord.ui.theme.SignalEnd
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.layout.ParentDataModifier
+import androidx.compose.ui.graphics.Brush
 import android.provider.Settings
 import com.music.bitchord.ui.player.PlayerBackHandler
 import com.music.bitchord.ui.player.additiveChrome
@@ -56,34 +62,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.ui.components.backdrop.backdrops.SnapshotBackdrop
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.math.roundToInt
 
 /**
  * The colours of an iOS-style menu panel: a charcoal or frost slab with its
@@ -116,7 +115,7 @@ private val DarkMenu get() = IosMenuColors(
 )
 
 /** [DarkMenu] with "Disable blend effects" on: the rows laid over the frost at full strength again. */
-private val PlainDarkMenu = DarkMenu.copy(
+private val PlainDarkMenu get() = DarkMenu.copy(
     label = Color.White,
     secondaryLabel = Color.White.copy(alpha = 0.70f),
 )
@@ -145,11 +144,20 @@ fun iosMenuColors(): IosMenuColors {
     }
 }
 
+/** True inside a menu that comes up as a card, whose rows may lay themselves out as tiles. */
+internal val LocalMenuCard = staticCompositionLocalOf { false }
+
+/** True for what [MenuTiles] lays out: a row draws as a tile, and a separator is not needed. */
+private val LocalMenuTiles = staticCompositionLocalOf { false }
+
 /** The panel's silhouette: a large, continuously curved corner. */
 val IosMenuShape: Shape = RoundedCornerShape(30.dp).continuous()
 
 /** [IosMenuShape]'s plain rounded-rect twin, for a shadow drawn while it scales. */
 private val IosMenuShadowShape: Shape = RoundedCornerShape(30.dp)
+
+/** The widest the menu card gets: a phone's width, less its margins. */
+private val CardMenuWidth = 520.dp
 
 /** Wide enough for "Remove from listening history" on one line or two. */
 val IosMenuWidth = 256.dp
@@ -251,6 +259,7 @@ private const val STILL_WAIT_MS = 150L
 /** The break between groups: a hairline inset from the panel's edges, with air either side. */
 @Composable
 fun IosMenuSeparator(colors: IosMenuColors = iosMenuColors()) {
+    if (LocalMenuTiles.current) return
     Box(
         Modifier
             .fillMaxWidth()
@@ -272,10 +281,11 @@ fun IosMenuSeparator(colors: IosMenuColors = iosMenuColors()) {
 fun IosMenuQuickActions(content: @Composable RowScope.() -> Unit) {
     Row(
         modifier = Modifier
+            .menuFullWidth()
             .fillMaxWidth()
-            .height(66.dp)
-            .padding(horizontal = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+            .height(72.dp)
+            .padding(horizontal = if (LocalMenuTiles.current) 0.dp else 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         content = content,
     )
 }
@@ -292,14 +302,16 @@ fun RowScope.IosMenuQuickAction(
     val colors = iosMenuColors()
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    val accent = MaterialTheme.colorScheme.primary
     val color = if (enabled) colors.label else colors.secondaryLabel
     Column(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(SignalShapes.Thumb)
+            .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.20f), SignalEnd.copy(alpha = 0.22f))))
             .background(if (pressed) colors.pressed else Color.Transparent)
-            .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
+            .clickable(interactionSource = interaction, indication = SignalPress, enabled = enabled, onClick = onClick)
             .padding(horizontal = 4.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -307,7 +319,7 @@ fun RowScope.IosMenuQuickAction(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = tint ?: color,
+            tint = tint ?: accent,
             modifier = Modifier.size(23.dp),
         )
         Spacer(Modifier.height(6.dp))
@@ -350,6 +362,12 @@ fun IosMenuRow(
     val pressed by interaction.collectIsPressedAsState()
     val alpha = if (enabled) 1f else 0.4f
     val foreground = labelColor ?: colors.label
+    // The one thing in a row with colour in it, unless it says otherwise.
+    val glyph = iconTint ?: labelColor ?: MaterialTheme.colorScheme.primary
+    if (LocalMenuTiles.current) {
+        MenuTile(label, icon, glyph, foreground, value ?: description, value != null, valueColor, enabled, onClick, modifier, trailing)
+        return
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -360,7 +378,7 @@ fun IosMenuRow(
                 if (onClick != null) {
                     Modifier.clickable(
                         interactionSource = interaction,
-                        indication = null,
+                        indication = SignalPress,
                         enabled = enabled,
                         onClick = onClick,
                     )
@@ -369,19 +387,10 @@ fun IosMenuRow(
                 },
             )
             .heightIn(min = 44.dp)
-            .padding(start = 12.dp, end = 14.dp, top = 11.dp, bottom = 11.dp),
+            .padding(start = 8.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
-            if (icon != null) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = (iconTint ?: foreground).let { it.copy(alpha = it.alpha * alpha) },
-                    modifier = Modifier.size(21.dp),
-                )
-            }
-        }
+        MenuGlyph(icon, glyph, alpha)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Row(
@@ -392,9 +401,8 @@ fun IosMenuRow(
                     text = label,
                     color = foreground.copy(alpha = foreground.alpha * alpha),
                     style = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = 17.sp,
-                        lineHeight = 21.sp,
-                        letterSpacing = (-0.3).sp,
+                        fontSize = 16.sp,
+                        lineHeight = 20.sp,
                     ),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -427,21 +435,115 @@ fun IosMenuRow(
     }
 }
 
+/** A row's icon on its small rounded plate. */
+@Composable
+private fun MenuGlyph(icon: ImageVector?, tint: Color, alpha: Float) {
+    Box(
+        Modifier.size(34.dp).background(tint.copy(alpha = (if (icon != null) 0.15f else 0f) * alpha), RoundedCornerShape(11.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (icon != null) Icon(icon, contentDescription = null, tint = tint.copy(alpha = tint.alpha * alpha), modifier = Modifier.size(19.dp))
+    }
+}
+
+/** [IosMenuRow] as a tile: half the card's width, its value or description under its name. */
+@Composable
+private fun MenuTile(
+    label: String,
+    icon: ImageVector?,
+    tint: Color,
+    foreground: Color,
+    line: String?,
+    lineIsValue: Boolean,
+    valueColor: Color?,
+    enabled: Boolean,
+    onClick: (() -> Unit)?,
+    modifier: Modifier,
+    trailing: (@Composable () -> Unit)?,
+) {
+    val colors = iosMenuColors()
+    val alpha = if (enabled) 1f else 0.4f
+    Row(
+        modifier
+            .clip(SignalShapes.Thumb)
+            .background(colors.label.copy(alpha = 0.06f))
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, enabled = enabled, onClick = onClick) else Modifier)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 11.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MenuGlyph(icon, tint, alpha)
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = label,
+                color = foreground.copy(alpha = foreground.alpha * alpha),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (line != null) {
+                Text(
+                    text = line,
+                    color = (if (lineIsValue) valueColor ?: tint else colors.secondaryLabel).let { it.copy(alpha = it.alpha * alpha) },
+                    fontSize = 12.sp,
+                    lineHeight = 15.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        trailing?.invoke()
+    }
+}
+
+private object FullWidthTile
+
+/** Marks what [MenuTiles] gives the whole width, above the rest. */
+private fun Modifier.menuFullWidth(): Modifier = then(object : ParentDataModifier {
+    override fun Density.modifyParentData(parentData: Any?): Any = FullWidthTile
+})
+
+/** A menu's rows two to a line, each pair as tall as the taller; one left over takes its whole line. */
+@Composable
+internal fun MenuTiles(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalMenuTiles provides true) {
+        Layout(content, modifier.padding(horizontal = 12.dp)) { measurables, constraints ->
+            val gap = 8.dp.roundToPx()
+            val width = constraints.maxWidth
+            val half = (width - gap) / 2
+            val (wide, tiles) = measurables.partition { it.parentData === FullWidthTile }
+            val lines = wide.map { listOf(it.measure(Constraints.fixedWidth(width))) } + tiles.chunked(2).map { pair ->
+                val each = if (pair.size == 1) width else half
+                val tall = pair.maxOf { it.maxIntrinsicHeight(each) }
+                pair.map { it.measure(Constraints.fixed(each, tall)) }
+            }
+            val height = lines.sumOf { line -> line.maxOf { it.height } } + gap * (lines.size - 1).coerceAtLeast(0)
+            layout(width, height) {
+                var y = 0
+                for (line in lines) {
+                    var x = 0
+                    for (tile in line) {
+                        tile.placeRelative(x, y)
+                        x += tile.width + gap
+                    }
+                    y += line.maxOf { it.height } + gap
+                }
+            }
+        }
+    }
+}
+
 /**
- * A menu hung off a button rather than lifted out of a list — every ⋮ and ⋯ in
- * the app opens its menu this way. The iOS panel lines its trailing edge up
- * with [anchor]'s and grows out of the corner nearest the button: for one in
- * the lower half of the screen, as the player's ⋯ is, it settles at the bottom
- * and grows from its bottom corner; for one higher up, a row's ⋮ near the top
- * of a list, it hangs down from the button's top and grows from its top
- * corner. With no anchor it takes the bottom end.
+ * The menu behind every ⋮ and ⋯ in the app: a card that comes up from the foot of the screen, within reach of the
+ * thumb that asked for it, whichever button that was.
  *
  * Drawn in place, over whatever it is composed on top of — the player puts it
  * inside its own sheet, so [backdrop], the player recorded live, can be
  * blurred under the panel; over a page, [hazeState] is the page's haze and
  * does the same (see [iosMenuPanel]). Both of the app's accessibility
  * switches hold: "Reduce animation" (or the system's animator scale at zero)
- * makes the growth a short fade, and "Reduce dynamic blur" an opaque slab.
+ * makes the slide a short fade, and "Reduce dynamic blur" an opaque slab.
  *
  * [item] is non-null while the menu is wanted. The last one is kept so the
  * panel can play its way out after the caller has already let go of it, the
@@ -450,19 +552,16 @@ fun IosMenuRow(
 @Composable
 fun <T : Any> IosMenuPopover(
     item: T?,
-    anchor: Rect?,
     onDismiss: () -> Unit,
     backdrop: Backdrop? = null,
     hazeState: HazeState? = null,
     content: @Composable (T) -> Unit,
 ) {
-    var last by remember { mutableStateOf<Pair<T, Rect?>?>(null) }
-    val requested = item?.let { it to anchor }
-    if (requested != null && requested.first != last?.first) {
-        SideEffect { last = requested }
+    var last by remember { mutableStateOf<T?>(null) }
+    if (item != null && item != last) {
+        SideEffect { last = item }
     }
-    val shown = requested ?: last ?: return
-    val (menuItem, menuAnchor) = shown
+    val menuItem = item ?: last ?: return
     val open = item != null
 
     val context = LocalContext.current
@@ -524,7 +623,7 @@ fun <T : Any> IosMenuPopover(
     PlayerBackHandler(enabled = open, onBack = onDismiss)
 
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val scrim = Color.Black.copy(alpha = if (dark) 0.30f else 0.14f)
+    val scrim = Color.Black.copy(alpha = if (dark) 0.50f else 0.24f)
     // Popover rows draw directly onto the panel without a nested additiveChrome
     // GraphicsLayer so tall scrollable menus never drop content inside HWUI layers.
     val menuColors = if (dark) PlainDarkMenu else LightMenu
@@ -534,12 +633,10 @@ fun <T : Any> IosMenuPopover(
     val panelBackdrop = if (showFrost) backdrop else null
     val panelHaze = if (showFrost) hazeState else null
     val insets = WindowInsets.safeDrawing
-    var overlayOffset by remember { mutableStateOf(Offset.Zero) }
 
     Layout(
         modifier = Modifier
             .fillMaxSize()
-            .onGloballyPositioned { overlayOffset = it.positionInWindow() }
             // Nothing under the menu moves while it is up: a drag that the
             // rows didn't take would otherwise reach the sheet the player is
             // in and pull the whole player down. Taps still go through.
@@ -580,8 +677,15 @@ fun <T : Any> IosMenuPopover(
                     ),
                 propagateMinConstraints = true,
             ) {
-                Column(Modifier.padding(vertical = 8.dp)) {
-                    CompositionLocalProvider(LocalIosMenuColors provides menuColors) {
+                Column(Modifier.padding(top = 10.dp, bottom = 12.dp)) {
+                    Box(
+                        Modifier
+                            .align(Alignment.CenterHorizontally)
+                            .padding(bottom = 8.dp)
+                            .size(width = 36.dp, height = 4.dp)
+                            .background(menuColors.label.copy(alpha = 0.22f), SignalShapes.Tag),
+                    )
+                    CompositionLocalProvider(LocalIosMenuColors provides menuColors, LocalMenuCard provides true) {
                         content(menuItem)
                     }
                 }
@@ -590,33 +694,23 @@ fun <T : Any> IosMenuPopover(
     ) { measurables, constraints ->
         val width = constraints.maxWidth
         val height = constraints.maxHeight
-        val margin = 14.dp.roundToPx()
+        val margin = 10.dp.roundToPx()
         val top = insets.getTop(this) + 8.dp.roundToPx()
         val bottom = height - insets.getBottom(this) - 12.dp.roundToPx()
 
         val scrimPlaceable = measurables[0].measure(Constraints.fixed(width, height))
-        val panelWidth = IosMenuWidth.roundToPx().coerceAtMost(width - margin * 2)
+        val panelWidth = CardMenuWidth.roundToPx().coerceAtMost(width - margin * 2)
         val panel = measurables[2].measure(
             Constraints(minWidth = panelWidth, maxWidth = panelWidth, maxHeight = (bottom - top).coerceAtLeast(0)),
         )
         val shadowPlate = measurables[1].measure(Constraints.fixed(panel.width, panel.height))
-        val anchorBounds = menuAnchor?.translate(-overlayOffset)
-        val right = anchorBounds?.right?.roundToInt() ?: (width - margin)
-        val panelX = (right - panel.width)
-            .coerceIn(margin, (width - margin - panel.width).coerceAtLeast(margin))
-        val lowest = (bottom - panel.height).coerceAtLeast(top)
-        val hangsDown = anchorBounds != null && anchorBounds.center.y < height / 2f
-        val panelY = if (hangsDown) anchorBounds.top.roundToInt().coerceIn(top, lowest) else lowest
+        val panelX = (width - panel.width) / 2
+        val panelY = (bottom - panel.height).coerceAtLeast(top)
 
         val growth: GraphicsLayerScope.() -> Unit = {
             val p = progress.value
             alpha = (p * 2.5f).coerceIn(0f, 1f)
-            if (!reduceMotion) {
-                transformOrigin = TransformOrigin(1f, if (hangsDown) 0f else 1f)
-                val scale = lerp(0.3f, 1f, p)
-                scaleX = scale
-                scaleY = scale
-            }
+            if (!reduceMotion) translationY = (1f - p) * (height - panelY) * 0.6f
         }
         layout(width, height) {
             scrimPlaceable.place(0, 0)

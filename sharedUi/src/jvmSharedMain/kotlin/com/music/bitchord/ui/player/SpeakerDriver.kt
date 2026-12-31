@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.theme.SignalTheme
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -485,7 +486,8 @@ internal class SpeakerColors(
 internal fun speakerColors(appearance: SpeakerAppearance, palette: Color): SpeakerColors {
     val usablePalette = palette.takeUnless { it == Color.Unspecified || it == Color.White } ?: Color(0xFF5E5F70)
     val tone = when (appearance.colorMode) {
-        SpeakerColorMode.GRAPHITE -> Color(0xFF5E5F70)
+        // Its own metal, with a little of the theme's light on it.
+        SpeakerColorMode.GRAPHITE -> lerp(Color(0xFF5E5F70), SignalTheme.colors.end, 0.30f)
         SpeakerColorMode.ALBUM -> lerp(Color(0xFF3A3B48), usablePalette, 0.6f)
         SpeakerColorMode.CUSTOM -> Color(appearance.customColor)
     }
@@ -641,6 +643,7 @@ private class SpeakerMotion {
     val spring = SpeakerSpring()
     val follower = SpeakerFollower()
     val beat = SpeakerBeat()
+    val hits = SubwooferHits()
     val ripples = SpeakerRipples()
     val excursion = mutableFloatStateOf(0f)
 
@@ -1052,6 +1055,10 @@ internal fun SpeakerDriver(
     val swapping by remember(trackKey, current) { derivedStateOf { swapT.floatValue < 1f } }
     val oldScreenOn by remember(trackKey, current) { derivedStateOf { swapT.floatValue < SpeakerSwap.OFF } }
     val latestSpin by rememberUpdatedState(spin)
+    val intensity by PlayerSettings.subwooferIntensity.collectAsStateWithLifecycle()
+    val latestIntensity by rememberUpdatedState(intensity)
+    // Android TV brings its own look, and its own way of hearing the music.
+    val ownBeat = appearance == null
 
     if (current && !centered) {
         DisposableEffect(Unit) {
@@ -1132,8 +1139,16 @@ internal fun SpeakerDriver(
                 val swap = SpeakerSwap(swapT.floatValue)
                 val playing = latestSpin && motionAllowed
                 var rest = swap.anticipation
-                if (playing) rest += speakerBreath(seconds) * swap.powerDown
-                if (playing && swap.powerDown > 0.5f) {
+                // Moved by the sub-bass alone where it can be heard, and by nothing else: still through a ballad.
+                val sub = if (playing && current) PlayerPlatform.host.readVisualizerSub() else -1f
+                if (playing && ownBeat) {
+                    val hit = if (sub >= 0f) motion.hits.feed(sub, dt) else 0f
+                    if (hit > 0f && swap.powerDown > 0.5f) {
+                        motion.spring.kick(hit * latestIntensity.travel)
+                        if (hit >= 0.5f) motion.ripples.emit(now, hit)
+                    }
+                } else if (playing) rest += speakerBreath(seconds) * swap.powerDown
+                if (playing && !ownBeat && swap.powerDown > 0.5f) {
                     val bass = if (current) PlayerPlatform.host.readVisualizerBass() else -1f
                     val kick = if (bass >= 0f) {
                         lastHeard = now
@@ -1228,7 +1243,16 @@ internal fun SpeakerDriver(
                 Box(
                     Modifier.fillMaxSize().then(joltLayer(g.center)).drawWithCache {
                         val shadow = speakerShadow(g)
-                        onDrawBehind { drawCircle(shadow, g.radius * 1.22f, g.center + Offset(g.radius * 0.06f, g.radius * 0.24f)) }
+                        // The theme's light behind it, brighter on a hit, which is what lifts it off the page.
+                        val theme = SignalTheme.colors
+                        val behind = Brush.radialGradient(
+                            0.55f to theme.end.copy(alpha = 0.60f * theme.glow), 0.78f to theme.start.copy(alpha = 0.20f * theme.glow),
+                            1f to Color.Transparent, center = g.center, radius = g.radius * 1.5f,
+                        )
+                        onDrawBehind {
+                            drawCircle(behind, g.radius * 1.5f, g.center, alpha = (0.62f + 0.38f * excursion()).coerceIn(0f, 1f))
+                            drawCircle(shadow, g.radius * 1.22f, g.center + Offset(g.radius * 0.06f, g.radius * 0.24f))
+                        }
                     },
                 )
             }
@@ -1473,7 +1497,10 @@ internal fun SpeakerScrubber(
         label = "speakerSeekTime",
     )
     val accent = LocalPlayerAccent.current
-    val arcColor = remember(accent) { lerp(lerp(Color(0xFFC9C6F2), accent, 0.35f), Color.White, 0.2f) }
+    val theme = SignalTheme.colors
+    // Over a cover's own page the arc keeps that cover's ink; on the theme's, it is the theme's gradient.
+    val arcColor = if (SignalTheme.paintsPlayer) theme.start else remember(accent) { lerp(lerp(Color(0xFFC9C6F2), accent, 0.35f), Color.White, 0.2f) }
+    val arcEnd = if (SignalTheme.paintsPlayer) theme.end else arcColor
     val measurer = rememberTextMeasurer()
     val haptics = rememberHaptics()
     val timeStyle = MaterialTheme.typography.labelLarge.copy(
@@ -1535,14 +1562,23 @@ internal fun SpeakerScrubber(
                 style = Stroke(3.5.dp.toPx(), cap = StrokeCap.Round),
             )
             val progress = shown().coerceIn(0f, 1f)
+            val light = Brush.verticalGradient(listOf(arcColor, arcEnd), startY = g.pointAt(g.arc.start, r).y, endY = g.pointAt(g.arc.end, r).y)
+            drawArc(
+                light, start, sweep, useCenter = false, topLeft = topLeft, size = box, alpha = 0.22f,
+                style = Stroke(3.dp.toPx(), cap = StrokeCap.Round),
+            )
             if (progress > 0f) {
                 drawArc(
-                    arcColor.copy(alpha = 0.25f * glow), start, sweep * progress, useCenter = false, topLeft = topLeft,
-                    size = box, style = Stroke(8.dp.toPx(), cap = StrokeCap.Round),
+                    light, start, sweep * progress, useCenter = false, topLeft = topLeft,
+                    size = box, alpha = 0.22f * glow, style = Stroke(16.dp.toPx(), cap = StrokeCap.Round),
                 )
                 drawArc(
-                    arcColor.copy(alpha = glow.coerceAtLeast(0.5f)), start, sweep * progress, useCenter = false,
-                    topLeft = topLeft, size = box, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round),
+                    light, start, sweep * progress, useCenter = false, topLeft = topLeft,
+                    size = box, alpha = 0.40f * glow, style = Stroke(9.dp.toPx(), cap = StrokeCap.Round),
+                )
+                drawArc(
+                    light, start, sweep * progress, useCenter = false,
+                    topLeft = topLeft, size = box, alpha = glow.coerceAtLeast(0.5f), style = Stroke(4.dp.toPx(), cap = StrokeCap.Round),
                 )
             }
             val knob = g.knob(progress)
