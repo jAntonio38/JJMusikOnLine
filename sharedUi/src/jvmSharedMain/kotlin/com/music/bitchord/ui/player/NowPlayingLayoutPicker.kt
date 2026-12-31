@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.data.settings.usesDefaultFrame
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -62,6 +63,7 @@ import org.jetbrains.compose.resources.stringResource
 fun nowPlayingLayoutLabel(layout: NowPlayingLayout): String = stringResource(
     when (layout) {
         NowPlayingLayout.DEFAULT -> Res.string.layout_default
+        NowPlayingLayout.SUBWOOFER -> Res.string.layout_subwoofer
         NowPlayingLayout.VINYL -> Res.string.layout_vinyl
         NowPlayingLayout.POSTER -> Res.string.layout_poster
         NowPlayingLayout.TAPE_DECK -> Res.string.layout_tape_deck
@@ -352,7 +354,7 @@ private fun LayoutPreview(
             ).clearAndSetSemantics {},
         content = {
             BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
-                if (layout == NowPlayingLayout.DEFAULT) {
+                if (layout.usesDefaultFrame) {
                     val position = remember { PlaybackPosition().apply { report(85_500L) } }
                     NowPlayingScreen(
                         song = track, isPlaying = false, isLoading = false, position = position,
@@ -370,6 +372,7 @@ private fun LayoutPreview(
                         lyricsSource = null, lyricsProviderStates = emptyMap(), onSelectLyricsProvider = {},
                         lyricsUnavailable = false, lyricsOffsetOpen = false, onDismissLyricsOffset = {},
                         windowWidth = maxWidth, windowHeight = maxHeight, layoutPreview = true,
+                        layout = layout,
                         previewHideVolume = volumeHidden,
                         previewFullBleedArtwork = fullBleed,
                         previewNativeAspectArtwork = nativeAspect,

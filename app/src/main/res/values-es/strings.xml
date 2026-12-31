@@ -2292,4 +2292,9 @@
     <string name="seekbar_style_bold">Negrita</string>
     <string name="seekbar_style_classic">Clásico</string>
     <string name="seekbar_style_wave">Onda</string>
+    <string name="subwoofer_intensity">Movimiento</string>
+    <string name="subwoofer_intensity_subtitle">Qué tan fuerte se mueve el subwoofer con los bajos</string>
+    <string name="subwoofer_soft">Suave</string>
+    <string name="subwoofer_normal">Normal</string>
+    <string name="subwoofer_strong">Fuerte</string>
 </resources>

@@ -31,6 +31,9 @@ object PosterSpectrumTap {
     /** The bass being heard in 0..1, or -1f if unknown. */
     fun readBass(): Float = heard?.readBass() ?: -1f
 
+    /** The peak of the sub-bass being heard in 0..1, or -1f if unknown. */
+    fun readSub(): Float = heard?.readSub() ?: -1f
+
     /** The vocal-band energy being heard (~300 Hz – 3.4 kHz, bands 5..16) in 0..1, or -1f if unknown. */
     fun readVocalEnergy(): Float = heard?.readMean(5, 16) ?: -1f
 }

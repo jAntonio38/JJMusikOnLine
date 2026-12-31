@@ -2287,4 +2287,9 @@
     <string name="seekbar_style_bold">粗體</string>
     <string name="seekbar_style_classic">經典</string>
     <string name="seekbar_style_wave">Wave</string>
+    <string name="subwoofer_intensity">Movement</string>
+    <string name="subwoofer_intensity_subtitle">How hard the subwoofer moves with the bass</string>
+    <string name="subwoofer_soft">Soft</string>
+    <string name="subwoofer_normal">Normal</string>
+    <string name="subwoofer_strong">Strong</string>
 </resources>

@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.data.settings.usesDefaultFrame
+import com.music.bitchord.data.settings.SubwooferIntensity
 import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.wear.WatchInstaller
 import android.content.Context
@@ -888,7 +890,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.NowPlayingLayoutChoic
     val vinylLandscapeFullDisc by AppSettings.vinylLandscapeFullDisc.collectAsStateWithLifecycle()
     val hideVolume: (NowPlayingLayout) -> Boolean = { skin ->
         when (skin) {
-            NowPlayingLayout.DEFAULT -> defaultHide
+            NowPlayingLayout.DEFAULT, NowPlayingLayout.SUBWOOFER -> defaultHide
             NowPlayingLayout.VINYL -> vinylHide
             NowPlayingLayout.POSTER -> posterHide
             NowPlayingLayout.TAPE_DECK -> tapeDeckHide
@@ -897,7 +899,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.NowPlayingLayoutChoic
     }
     val themeFor: (NowPlayingLayout) -> PlayerTheme = { skin ->
         when (skin) {
-            NowPlayingLayout.DEFAULT -> defaultTheme
+            NowPlayingLayout.DEFAULT, NowPlayingLayout.SUBWOOFER -> defaultTheme
             NowPlayingLayout.VINYL -> vinylTheme
             NowPlayingLayout.POSTER -> posterTheme
             NowPlayingLayout.TAPE_DECK -> tapeDeckTheme
@@ -953,10 +955,11 @@ private fun androidx.compose.foundation.layout.ColumnScope.NowPlayingLayoutChoic
                         onClick = { onOpenChoice(SettingsChoiceKind.SPEAKER_APPEARANCE) },
                     )
                 }
+                if (skin == NowPlayingLayout.SUBWOOFER) SubwooferIntensityRow()
                 val volumeHidden = hideVolume(skin)
                 val setVolumeHidden: (Boolean) -> Unit = { hidden ->
                     when (skin) {
-                        NowPlayingLayout.DEFAULT -> defaultHide = hidden
+                        NowPlayingLayout.DEFAULT, NowPlayingLayout.SUBWOOFER -> defaultHide = hidden
                         NowPlayingLayout.VINYL -> vinylHide = hidden
                         NowPlayingLayout.POSTER -> posterHide = hidden
                         NowPlayingLayout.TAPE_DECK -> tapeDeckHide = hidden
@@ -969,7 +972,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.NowPlayingLayoutChoic
                     trailing = { IosSwitch(checked = volumeHidden, onCheckedChange = setVolumeHidden) },
                     onClick = { setVolumeHidden(!volumeHidden) },
                 )
-                val themeOptions = if (skin == NowPlayingLayout.DEFAULT) {
+                val themeOptions = if (skin.usesDefaultFrame) {
                     listOf(PlayerTheme.DEFAULT, PlayerTheme.LEGACY, PlayerTheme.SIMPLE)
                 } else {
                     listOf(PlayerTheme.SOLID, PlayerTheme.DEFAULT, PlayerTheme.LEGACY, PlayerTheme.SIMPLE)
@@ -979,7 +982,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.NowPlayingLayoutChoic
                 }
                 val setSkinTheme: (PlayerTheme) -> Unit = { selectedTheme ->
                     when (skin) {
-                        NowPlayingLayout.DEFAULT -> defaultTheme = selectedTheme
+                        NowPlayingLayout.DEFAULT, NowPlayingLayout.SUBWOOFER -> defaultTheme = selectedTheme
                         NowPlayingLayout.VINYL -> vinylTheme = selectedTheme
                         NowPlayingLayout.POSTER -> posterTheme = selectedTheme
                         NowPlayingLayout.TAPE_DECK -> tapeDeckTheme = selectedTheme
@@ -1208,4 +1211,21 @@ private fun androidx.compose.foundation.layout.ColumnScope.SpeakerAppearancePage
             onClick = { AppSettings.setSpeakerAppearance(appearance.copy(moveWithMusic = !moving)) },
         )
     }
+}
+
+/** How hard the Subwoofer layout moves. Saved as it is picked, like the other skins' own switches. */
+@Composable
+private fun SubwooferIntensityRow() {
+    val intensity by AppSettings.subwooferIntensity.collectAsStateWithLifecycle()
+    SettingsRow(
+        icon = SfIcons.GraphicEq,
+        title = stringResource(R.string.subwoofer_intensity),
+        subtitle = stringResource(R.string.subwoofer_intensity_subtitle),
+    )
+    SegmentedControl(
+        options = listOf(R.string.subwoofer_soft, R.string.subwoofer_normal, R.string.subwoofer_strong).map { stringResource(it) },
+        selectedIndex = intensity.ordinal,
+        onSelect = { AppSettings.setSubwooferIntensity(SubwooferIntensity.entries[it]) },
+        modifier = Modifier.padding(start = TEXT_INSET, end = ROW_INSET, top = 4.dp, bottom = 8.dp),
+    )
 }

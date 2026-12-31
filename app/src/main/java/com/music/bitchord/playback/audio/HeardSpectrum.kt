@@ -42,11 +42,18 @@ class HeardSpectrum {
     private var z1 = 0.0
     private var z2 = 0.0
 
+    // The sub-bass: a steeper filter, set lower (a fourth-order Butterworth, hence the two stages' Qs), so a kick
+    // comes through whole while a voice, a guitar or a piano's left hand falls away.
+    private val subLow = LowPass(q = 0.5412)
+    private val subLower = LowPass(q = 1.3066)
+    private var subPeak = 0f
+
     // ---- Readings by stream time, guarded by [lock] ----------------------------------------
 
     private val lock = Any()
     private val times = LongArray(HISTORY)
     private val bass = FloatArray(HISTORY)
+    private val sub = FloatArray(HISTORY)
     private val bands = FloatArray(HISTORY * BAND_COUNT)
     private var next = 0
     private var count = 0
@@ -70,12 +77,15 @@ class HeardSpectrum {
             z2 = b0 * mono - a2 * low
             val level = abs(low).toFloat()
             if (level > bassPeak) bassPeak = level
+            val deep = abs(subLower.step(subLow.step(mono.toDouble()))).toFloat()
+            if (deep > subPeak) subPeak = deep
 
             if (++framesInHop >= hopFrames) {
                 // Filed under where the hop starts: drawing the frame takes about as long as the hop lasts.
                 file(timeUs + (frame + 1L - hopFrames) * 1_000_000L / sampleRate)
                 framesInHop = 0
                 bassPeak = 0f
+                subPeak = 0f
             }
         }
     }
@@ -93,6 +103,9 @@ class HeardSpectrum {
         bassPeak = 0f
         z1 = 0.0
         z2 = 0.0
+        subPeak = 0f
+        subLow.reset()
+        subLower.reset()
         synchronized(lock) {
             next = 0
             count = 0
@@ -112,6 +125,15 @@ class HeardSpectrum {
     fun readBass(nowNs: Long = System.nanoTime()): Float = synchronized(lock) {
         val slot = heardSlot(nowNs)
         if (slot < 0) -1f else bass[slot]
+    }
+
+    /**
+     * The peak of the sub-bass being heard, 0..1 as the samples have it (so a hit twice as hard reads twice as much),
+     * or -1 when nothing is known about this moment.
+     */
+    fun readSub(nowNs: Long = System.nanoTime()): Float = synchronized(lock) {
+        val slot = heardSlot(nowNs)
+        if (slot < 0) -1f else sub[slot].coerceIn(0f, 1f)
     }
 
     /** The mean level of bands [from]..[to] being heard, or -1 when nothing is known about this moment. */
@@ -148,6 +170,7 @@ class HeardSpectrum {
             if (count > 0 && timeUs <= times[(next - 1 + HISTORY) % HISTORY]) count = 0
             times[next] = timeUs
             bass[next] = loudness(bassPeak)
+            sub[next] = subPeak
             for (band in 0 until BAND_COUNT) {
                 var peak = 0f
                 for (bin in loBins[band]..hiBins[band]) {
@@ -168,11 +191,17 @@ class HeardSpectrum {
         bassPeak = 0f
         z1 = 0.0
         z2 = 0.0
+        subPeak = 0f
+        subLow.reset()
+        subLower.reset()
         val w = 2.0 * PI * BASS_HZ / sampleRate
         val alpha = sin(w) / sqrt(2.0)
         b0 = (1.0 - cos(w)) / 2.0 / (1.0 + alpha)
         a1 = -2.0 * cos(w) / (1.0 + alpha)
         a2 = (1.0 - alpha) / (1.0 + alpha)
+
+        subLow.tune(SUB_HZ, sampleRate)
+        subLower.tune(SUB_HZ, sampleRate)
 
         val nyquist = sampleRate * 0.5f
         val minHz = 45f
@@ -231,6 +260,35 @@ class HeardSpectrum {
         }
     }
 
+    /** One low-pass stage. */
+    private class LowPass(private val q: Double) {
+        private var b0 = 0.0
+        private var a1 = 0.0
+        private var a2 = 0.0
+        private var z1 = 0.0
+        private var z2 = 0.0
+
+        fun tune(hz: Double, sampleRate: Int) {
+            val w = 2.0 * PI * hz / sampleRate
+            val alpha = sin(w) / (2.0 * q)
+            b0 = (1.0 - cos(w)) / 2.0 / (1.0 + alpha)
+            a1 = -2.0 * cos(w) / (1.0 + alpha)
+            a2 = (1.0 - alpha) / (1.0 + alpha)
+        }
+
+        fun step(x: Double): Double {
+            val y = b0 * x + z1
+            z1 = 2.0 * b0 * x - a1 * y + z2
+            z2 = b0 * x - a2 * y
+            return y
+        }
+
+        fun reset() {
+            z1 = 0.0
+            z2 = 0.0
+        }
+    }
+
     companion object {
         const val BAND_COUNT = 24
         private const val FFT_SIZE = 512
@@ -243,6 +301,7 @@ class HeardSpectrum {
         private const val HISTORY = 256
 
         private const val BASS_HZ = 120.0
+        private const val SUB_HZ = 80.0
         private const val NO_POSITION = Long.MIN_VALUE
         private const val MAX_RUN_ON_US = 200_000L
         private const val POSITION_STALE_US = 400_000L

@@ -27,7 +27,16 @@ enum class AudioQuality(
     ;
 }
 
-enum class NowPlayingLayout { DEFAULT, VINYL, POSTER, TAPE_DECK, SPEAKER }
+enum class NowPlayingLayout { DEFAULT, SUBWOOFER, VINYL, POSTER, TAPE_DECK, SPEAKER }
+
+/** Whether this layout is the Default player itself, with something else standing where its cover does. */
+val NowPlayingLayout.isCoverSkin: Boolean get() = this == NowPlayingLayout.SUBWOOFER
+
+/** Whether this layout is built on the Default player: that player, or one of its cover skins. */
+val NowPlayingLayout.usesDefaultFrame: Boolean get() = this == NowPlayingLayout.DEFAULT || isCoverSkin
+
+/** How far the Subwoofer layout's cone jumps on a hit. */
+enum class SubwooferIntensity { SOFT, NORMAL, STRONG }
 
 /** The drawn style of the player's progress bar. */
 enum class SeekbarStyle { CAPSULE, BOLD, CLASSIC, WAVE }

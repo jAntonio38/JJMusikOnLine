@@ -1009,6 +1009,7 @@ object AppSettings {
     private const val TAPE_DECK_TAPE_COLOR = "tape_deck_tape_color"
     private const val TAPE_DECK_ALBUM_COVER = "tape_deck_album_cover"
     val speakerAppearance = MutableStateFlow(SpeakerAppearance())
+    val subwooferIntensity = MutableStateFlow(SubwooferIntensity.NORMAL)
     private const val SPEAKER_CONE_FINISH = "speaker_cone_finish"
     private const val SPEAKER_COLOR_MODE = "speaker_color_mode"
     private const val SPEAKER_CUSTOM_COLOR = "speaker_custom_color"
@@ -1782,6 +1783,9 @@ object AppSettings {
             tape = TapeColor.entries.firstOrNull { it.name == tapeColor } ?: defaultTapeDeck.tape,
             cover = ReelCover.entries.firstOrNull { it.name == reelCover } ?: defaultTapeDeck.cover,
         )
+        subwooferIntensity.value = SubwooferIntensity.entries
+            .firstOrNull { it.name == prefs.getString(KEY_SUBWOOFER_INTENSITY, null) }
+            ?: SubwooferIntensity.NORMAL
         val defaultSpeaker = SpeakerAppearance()
         val coneFinish = prefs.getString(SPEAKER_CONE_FINISH, null)
         val speakerColor = prefs.getString(SPEAKER_COLOR_MODE, null)
@@ -3100,6 +3104,11 @@ object AppSettings {
             .putString(TAPE_DECK_TAPE_COLOR, value.tape.name)
             .putString(TAPE_DECK_ALBUM_COVER, value.cover.name)
             .apply()
+    }
+
+    fun setSubwooferIntensity(value: SubwooferIntensity) {
+        subwooferIntensity.value = value
+        prefs.edit().putString(KEY_SUBWOOFER_INTENSITY, value.name).apply()
     }
 
     fun setSpeakerAppearance(value: SpeakerAppearance) {
@@ -4496,6 +4505,7 @@ object AppSettings {
     private const val KEY_VINYL_PLAYER_THEME = "vinyl_player_theme"
     private const val KEY_POSTER_PLAYER_THEME = "poster_player_theme"
     private const val KEY_TAPE_DECK_PLAYER_THEME = "tape_deck_player_theme"
+    private const val KEY_SUBWOOFER_INTENSITY = "subwoofer_intensity"
     private const val KEY_SPEAKER_PLAYER_THEME = "speaker_player_theme"
     private const val KEY_LEGACY_MESH_GRADIENT = "legacy_mesh_gradient"
     private const val KEY_LAST_PLAYER_SCREEN = "last_player_screen"

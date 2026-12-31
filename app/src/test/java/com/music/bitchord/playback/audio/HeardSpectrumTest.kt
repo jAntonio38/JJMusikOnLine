@@ -107,6 +107,27 @@ class HeardSpectrumTest {
         assertTrue(bassOf(2_000.0).max() < 0.05f)
     }
 
+    /** The sub-bass read back for a held [hz] tone at [level]. */
+    private fun subOf(hz: Double, level: Double = 0.5, rate: Int = 48_000): Float {
+        val heard = HeardSpectrum()
+        val samples = FloatArray(rate) { (level * sin(2 * PI * hz * it / rate)).toFloat() }
+        heard.observe(samples, 1, rate, rate, 0L)
+        heard.heardAt(600_000L, 0L)
+        return heard.readSub(0L)
+    }
+
+    @Test
+    fun `the sub-bass is only the deepest notes, as loud as they are`() {
+        for (rate in listOf(44_100, 48_000, 192_000)) {
+            for (kick in listOf(35.0, 45.0, 60.0)) {
+                assertEquals("$kick Hz at $rate Hz", 0.5f, subOf(kick, rate = rate), 0.04f)
+            }
+            assertEquals("Half as loud reads half, $rate Hz", 0.25f, subOf(45.0, 0.25, rate), 0.03f)
+            assertTrue("A low guitar or a left hand, $rate Hz", subOf(165.0, rate = rate) < 0.05f)
+            assertTrue("A voice, $rate Hz", subOf(300.0, rate = rate) < 0.01f)
+        }
+    }
+
     @Test
     fun `nothing is known before playback starts, after a flush, or once the position goes stale`() {
         val heard = HeardSpectrum()

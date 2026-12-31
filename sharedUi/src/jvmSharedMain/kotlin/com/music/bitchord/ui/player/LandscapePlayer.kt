@@ -154,7 +154,7 @@ internal enum class PlayerPane { Main, Lyrics, Queue }
 internal val LANDSCAPE_ART_CORNER = 28.dp
 
 /** The landscape sleeve's shape at rest, for a caller with no docking to do. */
-private val LandscapeArtShape = RoundedCornerShape(LANDSCAPE_ART_CORNER)
+internal val LandscapeArtShape = RoundedCornerShape(LANDSCAPE_ART_CORNER)
 
 /** Room above the landscape columns for the sheet's drag handle. */
 private val LANDSCAPE_HANDLE_STRIP = 24.dp

@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.data.settings.SubwooferIntensity
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
@@ -118,6 +119,9 @@ interface PlayerHost {
 
     /** The bass (0..1) of the audio being heard right now, or negative if unknown. */
     fun readVisualizerBass(): Float = -1f
+
+    /** The peak of the sub-bass (0..1, linear) being heard right now, or negative if unknown. */
+    fun readVisualizerSub(): Float = -1f
 
     /** Live status of the one-tap Lyrics Auto-Sync engine. */
     val lyricsAutoSync: StateFlow<LyricsAutoSyncState> get() = DefaultLyricsAutoSync
@@ -338,6 +342,7 @@ interface PlayerSettingsSource {
     val vinylLandscapeFullDisc: StateFlow<Boolean> get() = DefaultVinylLandscapeFullDisc
     val tapeDeckAppearance: StateFlow<TapeDeckAppearance> get() = DefaultTapeDeckAppearance
     val speakerAppearance: StateFlow<SpeakerAppearance> get() = DefaultSpeakerAppearance
+    val subwooferIntensity: StateFlow<SubwooferIntensity> get() = DefaultSubwooferIntensity
     /** Tape Deck layout in landscape: both reels whole instead of cropped by the screen edges. */
     val tapeDeckWholeReels: StateFlow<Boolean> get() = DefaultTrue
     /** Tape Deck layout in landscape, with whole reels: level with each other instead of staggered. */
@@ -417,6 +422,7 @@ private val DefaultVinylAppearance = MutableStateFlow(VinylAppearance())
 private val DefaultPosterVisualizer = MutableStateFlow(false)
 private val DefaultVinylLandscapeFullDisc = MutableStateFlow(false)
 private val DefaultTapeDeckAppearance = MutableStateFlow(TapeDeckAppearance())
+private val DefaultSubwooferIntensity = MutableStateFlow(SubwooferIntensity.NORMAL)
 private val DefaultSpeakerAppearance = MutableStateFlow(SpeakerAppearance())
 private val DefaultPerSongLyricsOffsets = MutableStateFlow<Map<String, Int>>(emptyMap())
 private val DefaultLyricsAutoSync = MutableStateFlow<LyricsAutoSyncState>(LyricsAutoSyncState.Idle)

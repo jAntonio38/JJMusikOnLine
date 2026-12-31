@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.data.settings.usesDefaultFrame
+import com.music.bitchord.data.settings.isCoverSkin
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
@@ -334,13 +336,17 @@ internal fun computeHeroFadeFraction(
  */
 private fun playerInk(plain: Boolean, layout: NowPlayingLayout, artwork: Color): Color = when {
     plain -> Color.White
-    layout == NowPlayingLayout.DEFAULT -> Color(0xFFEAF2FF)
+    layout.usesDefaultFrame -> Color(0xFFEAF2FF)
     else -> artwork
 }
 
 /** The sleeve's corner at the width it is drawn: generous as a card, in proportion as a thumbnail. */
-internal fun cardCorner(widthPx: Float, density: Density): Dp =
-    with(density) { (widthPx * 0.13f).toDp() }.coerceIn(0.dp, 46.dp)
+internal fun cardCorner(widthPx: Float, density: Density, layout: NowPlayingLayout = NowPlayingLayout.DEFAULT): Dp =
+    if (layout.isCoverSkin) {
+        with(density) { (widthPx * SUBWOOFER_CORNER).toDp() }
+    } else {
+        with(density) { (widthPx * 0.13f).toDp() }.coerceIn(0.dp, 46.dp)
+    }
 
 private const val PAUSED_ART_SCALE = 0.86f
 
@@ -1505,8 +1511,9 @@ private fun rememberNowPlayingPrefs(args: NowPlayingArgs): NowPlayingPrefs {
         volumeBottomGap = if (compactPortrait) 1.dp else 2.dp,
         portraitHeaderHeight = portraitHeaderHeight,
         portraitOriginHeight = portraitOriginHeight,
-        fullBleedArt = args.previewFullBleedArtwork ?: savedFullBleed,
-        nativeAspectArt = args.previewNativeAspectArtwork ?: savedNativeAspect,
+        // A cover skin is a square card and nothing else.
+        fullBleedArt = !args.layout.isCoverSkin && (args.previewFullBleedArtwork ?: savedFullBleed),
+        nativeAspectArt = !args.layout.isCoverSkin && (args.previewNativeAspectArtwork ?: savedNativeAspect),
         playerTheme = args.previewPlayerTheme ?: savedPlayerTheme,
         posterAnimatedArtwork = posterAnimatedArtwork,
     )
@@ -1601,7 +1608,7 @@ private fun rememberNowPlayingMediaState(
         val seekToLyric: (Long) -> Unit = { lineTimeMs ->
             onSeek(adjustedLyricsSeekTarget(lineTimeMs, lyricsOffsetMs))
         }
-        val alternateLayout = layout != NowPlayingLayout.DEFAULT
+        val alternateLayout = !layout.usesDefaultFrame
         val pictureId = companionVideoId ?: song.videoId
         val videoAllowed = !layoutPreview
         val videoMode = videoAllowed && (companionVideoId != null || showsMusicVideo(song))
@@ -1617,7 +1624,7 @@ private fun rememberNowPlayingMediaState(
             !reduceAnimation &&
             !layoutPreview &&
             !videoPresentation
-        val sessionCanvas = if (!layoutPreview && (!alternateLayout || posterCanvasAllowed) && !videoPresentation) {
+        val sessionCanvas = if (!layoutPreview && (!alternateLayout || posterCanvasAllowed) && !layout.isCoverSkin && !videoPresentation) {
             rememberCanvasArtwork(song)?.nowPlayingRendition(fullCanvasWindow && !alternateLayout)
         } else null
         val coverEntry = remember(song.videoId, song.queueEntryId, queue, queueIndex) {
@@ -1627,7 +1634,7 @@ private fun rememberNowPlayingMediaState(
         val videoAspectState = PlayerPlatform.host.musicVideoAspect.collectAsStateWithLifecycle()
         var fullscreenRequested by remember(song.swipeIdentity) { mutableStateOf(false) }
         val baseArtworkGate = autoMixArtworkGate()
-        val autoMixSkinSupported = !alternateLayout || layout == NowPlayingLayout.POSTER
+        val autoMixSkinSupported = layout == NowPlayingLayout.DEFAULT || layout == NowPlayingLayout.POSTER
         val artworkGate = if (autoMixSkinSupported && !videoPresentation && !layoutPreview) {
             baseArtworkGate
         } else {
@@ -2523,7 +2530,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
         if (layoutPreview || videoPresentation || !openSettled) return@LaunchedEffect
         // Let the current track's transition animation finish before using CPU for neighbor prewarm.
         delay(350L)
-        val needFullBlur = layout == NowPlayingLayout.DEFAULT
+        val needFullBlur = layout.usesDefaultFrame
         if (prewarmNextRawUrl != null) {
             prewarmTrackBackdrop(prewarmContext, prewarmNextRawUrl, artPx, includeFullBlur = needFullBlur)
         }
@@ -3608,6 +3615,14 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                             // Only the Best Part pill overlaps the artwork; Stats
                             // for Nerds + Automix live cleanly at the bottom of the
                             // right pane so they never cover the sleeve.
+                            CoverSkin(
+                                layout = layout.takeUnless { videoPresentation },
+                                art = art.request.takeIf { remoteArt != null },
+                                trackKey = song.videoId,
+                                isPlaying = isPlaying,
+                                presence = { dockT() * 2f - 1f },
+                                modifier = Modifier.clip(LandscapeArtShape),
+                            )
                             if (!landscapeFullBleed) {
                                 Box(
                                     modifier = Modifier
@@ -4570,7 +4585,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                         // it docks.
                         fun sleeveShown(): Float = bannerShown() * dockT()
                         fun sleeveCorner(): Dp {
-                            val corner = cardCorner(dockFrame.sleeve.width, density) * (1f - sleeveShown())
+                            val corner = cardCorner(dockFrame.sleeve.width, density, layout) * (1f - sleeveShown())
                             val t = dockT()
                             return if (dock == null || t >= 1f) corner else lerp(dock.miniArtCorner(), corner, t)
                         }
@@ -4919,6 +4934,14 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                                     }
                                 }
                             }
+                            CoverSkin(
+                                layout = layout.takeUnless { videoPresentation },
+                                art = art.request.takeIf { remoteArt != null },
+                                trackKey = song.videoId,
+                                isPlaying = isPlaying,
+                                // Gone before the sleeve is a thumbnail, or the mini player's cover.
+                                presence = { (1f - p() * 2.5f) * (dockT() * 2f - 1f) },
+                            )
                         }
 
                         // The card's slot: where the sleeve sits as a card, whether or
