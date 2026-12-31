@@ -2,7 +2,7 @@ package com.music.bitchord.ui.player
 
 import com.music.bitchord.data.settings.NowPlayingLayout
 import com.music.bitchord.data.settings.SubwooferIntensity
-import com.music.bitchord.data.settings.isCoverSkin
+import com.music.bitchord.data.settings.PlayerVisualizer
 import com.music.bitchord.data.settings.usesDefaultFrame
 import kotlin.math.abs
 import kotlin.math.exp
@@ -83,9 +83,15 @@ class SubwooferTest {
     }
 
     @Test
-    fun `three layouts stand in for the cover`() {
-        assertEquals(listOf(NowPlayingLayout.SUBWOOFER, NowPlayingLayout.BARS, NowPlayingLayout.CIRCLE), NowPlayingLayout.entries.filter { it.isCoverSkin })
-        assertTrue(NowPlayingLayout.DEFAULT.usesDefaultFrame)
+    fun `a visualizer is shown over any layout and the layout comes back without it`() {
+        for (layout in NowPlayingLayout.entries) {
+            assertEquals(CoverSkinKind.BARS, coverSkinOf(layout, PlayerVisualizer.BARS))
+            assertEquals(CoverSkinKind.CIRCLE, coverSkinOf(layout, PlayerVisualizer.CIRCLE))
+        }
+        assertEquals(CoverSkinKind.SUBWOOFER, coverSkinOf(NowPlayingLayout.SUBWOOFER, PlayerVisualizer.OFF))
+        assertEquals(null, coverSkinOf(NowPlayingLayout.DEFAULT, PlayerVisualizer.OFF))
+        assertEquals(null, coverSkinOf(NowPlayingLayout.VINYL, PlayerVisualizer.OFF))
+        assertTrue(NowPlayingLayout.SUBWOOFER.usesDefaultFrame)
         assertFalse(NowPlayingLayout.SPEAKER.usesDefaultFrame)
     }
 }

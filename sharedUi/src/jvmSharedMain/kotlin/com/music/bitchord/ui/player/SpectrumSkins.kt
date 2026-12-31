@@ -176,7 +176,7 @@ private fun DrawScope.drawSpectrumPanel(colors: SignalColors, cornerPx: Float) {
     )
 }
 
-/** The Bars layout: the spectrum as thick bars standing on their own reflection. */
+/** The Bars visualizer: the spectrum as thick bars standing on their own reflection. */
 @Composable
 internal fun SpectrumBars(trackKey: String, isPlaying: Boolean, modifier: Modifier = Modifier, held: FloatArray? = null) {
     val feed = rememberSpectrum(trackKey, isPlaying, held)
@@ -196,7 +196,7 @@ internal fun SpectrumBars(trackKey: String, isPlaying: Boolean, modifier: Modifi
             listOf(colors.end.copy(alpha = 0.34f), Color.Transparent), startY = base, endY = base + tallest * 0.38f,
         )
         onDrawBehind {
-            drawSpectrumPanel(colors, size.width * SKIN_CORNER)
+            drawSpectrumPanel(colors, size.width * CoverSkinKind.BARS.corner)
             feed.tick.longValue
             val motion = feed.motion
             for (i in 0 until BAR_COUNT) {
@@ -223,7 +223,7 @@ internal fun SpectrumBars(trackKey: String, isPlaying: Boolean, modifier: Modifi
     })
 }
 
-/** The Circle layout: the cover in the middle, still, with the spectrum standing out from its ring. */
+/** The Circle visualizer: the cover in the middle, still, with the spectrum standing out from its ring. */
 @Composable
 internal fun SpectrumCircle(
     art: Any?, trackKey: String, isPlaying: Boolean, modifier: Modifier = Modifier, held: FloatArray? = null,
@@ -241,7 +241,7 @@ internal fun SpectrumCircle(
             val thick = side * 0.0105f
             val sweep = Brush.linearGradient(listOf(colors.start, colors.end), Offset(side * 0.2f, side * 0.15f), Offset(side * 0.8f, side * 0.85f))
             onDrawBehind {
-                drawSpectrumPanel(colors, size.width * SKIN_CORNER)
+                drawSpectrumPanel(colors, size.width * CoverSkinKind.CIRCLE.corner)
                 feed.tick.longValue
                 for (i in 0 until RAY_COUNT) {
                     val level = (feed.motion.ray(i) * strength).coerceAtMost(1f)

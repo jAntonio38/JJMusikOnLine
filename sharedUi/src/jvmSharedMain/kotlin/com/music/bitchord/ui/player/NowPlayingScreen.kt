@@ -1,10 +1,10 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.data.settings.PlayerVisualizer
 import com.music.bitchord.ui.theme.SignalBackdrop
 import com.music.bitchord.ui.theme.SignalPalette
 import com.music.bitchord.ui.theme.SignalTheme
 import com.music.bitchord.data.settings.usesDefaultFrame
-import com.music.bitchord.data.settings.isCoverSkin
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
@@ -346,9 +346,9 @@ private fun playerInk(plain: Boolean, layout: NowPlayingLayout, artwork: Color):
 }
 
 /** The sleeve's corner at the width it is drawn: generous as a card, in proportion as a thumbnail. */
-internal fun cardCorner(widthPx: Float, density: Density, layout: NowPlayingLayout = NowPlayingLayout.DEFAULT): Dp =
-    if (layout.isCoverSkin) {
-        with(density) { (widthPx * SKIN_CORNER).toDp() }
+internal fun cardCorner(widthPx: Float, density: Density, skin: CoverSkinKind? = null): Dp =
+    if (skin != null) {
+        with(density) { (widthPx * skin.corner).toDp() }
     } else {
         with(density) { (widthPx * 0.13f).toDp() }.coerceIn(0.dp, 46.dp)
     }
@@ -1243,6 +1243,9 @@ fun NowPlayingScreen(
     previewSeekbarStyle: SeekbarStyle? = null,
     wantsPlayback: Boolean = isPlaying,
 ) {
+    val savedVisualizer by PlayerSettings.visualizer.collectAsStateWithLifecycle()
+    // Previews are of layouts, which a visualizer would hide.
+    val visualizer = if (layoutPreview) PlayerVisualizer.OFF else savedVisualizer
     val modes = remember(isPlaying, shuffleEnabled, repeatMode, onToggleShuffle, onCycleRepeat) {
         PlayerModes(isPlaying, shuffleEnabled, repeatMode, onToggleShuffle, onCycleRepeat)
     }
@@ -1315,7 +1318,8 @@ fun NowPlayingScreen(
                 onLiveCanvasChanged = onLiveCanvasChanged,
                 modifier = modifier,
                 companionVideoId = companionVideoId,
-                layout = layout,
+                layout = if (visualizer == PlayerVisualizer.OFF) layout else NowPlayingLayout.DEFAULT,
+                skin = coverSkinOf(layout, visualizer),
                 onOpenLayoutPicker = onOpenLayoutPicker,
                 onToggleRotate = onToggleRotate,
                 fullVideoMode = fullVideoMode,
@@ -1401,6 +1405,7 @@ private class NowPlayingArgs(
     val modifier: Modifier,
     val companionVideoId: String?,
     val layout: NowPlayingLayout,
+    val skin: CoverSkinKind?,
     val onOpenLayoutPicker: (() -> Unit)?,
     val onToggleRotate: (() -> Unit)?,
     val fullVideoMode: Boolean,
@@ -1488,8 +1493,8 @@ private fun rememberNowPlayingPrefs(args: NowPlayingArgs): NowPlayingPrefs {
     val nerdLineHeight = with(density) {
         MaterialTheme.typography.labelSmall.lineHeight.takeIf { it.isSp }?.toDp() ?: 16.dp
     }
-    val artTitleGap = if (compactPortrait) 8.dp else if (args.layout.isCoverSkin) 24.dp else 12.dp
-    val fullBleedArt = !args.layout.isCoverSkin && (args.previewFullBleedArtwork ?: savedFullBleed)
+    val artTitleGap = if (compactPortrait) 8.dp else if (args.skin != null) 20.dp else 12.dp
+    val fullBleedArt = args.skin == null && (args.previewFullBleedArtwork ?: savedFullBleed)
     // Said by the header instead, where there is one.
     val hideSongStatus = songStatusHidden ||
         (!sideways && showsPlayerHeader(args.layout, fullBleedArt && fullBleedArtworkAvailable(args.windowWidth)))
@@ -1522,7 +1527,7 @@ private fun rememberNowPlayingPrefs(args: NowPlayingArgs): NowPlayingPrefs {
         portraitOriginHeight = portraitOriginHeight,
         // A cover skin is a square card and nothing else.
         fullBleedArt = fullBleedArt,
-        nativeAspectArt = !args.layout.isCoverSkin && (args.previewNativeAspectArtwork ?: savedNativeAspect),
+        nativeAspectArt = args.skin == null && (args.previewNativeAspectArtwork ?: savedNativeAspect),
         playerTheme = args.previewPlayerTheme ?: savedPlayerTheme,
         posterAnimatedArtwork = posterAnimatedArtwork,
     )
@@ -1633,7 +1638,7 @@ private fun rememberNowPlayingMediaState(
             !reduceAnimation &&
             !layoutPreview &&
             !videoPresentation
-        val sessionCanvas = if (!layoutPreview && (!alternateLayout || posterCanvasAllowed) && !layout.isCoverSkin && !videoPresentation) {
+        val sessionCanvas = if (!layoutPreview && (!alternateLayout || posterCanvasAllowed) && skin == null && !videoPresentation) {
             rememberCanvasArtwork(song)?.nowPlayingRendition(fullCanvasWindow && !alternateLayout)
         } else null
         val coverEntry = remember(song.videoId, song.queueEntryId, queue, queueIndex) {
@@ -1643,7 +1648,7 @@ private fun rememberNowPlayingMediaState(
         val videoAspectState = PlayerPlatform.host.musicVideoAspect.collectAsStateWithLifecycle()
         var fullscreenRequested by remember(song.swipeIdentity) { mutableStateOf(false) }
         val baseArtworkGate = autoMixArtworkGate()
-        val autoMixSkinSupported = layout == NowPlayingLayout.DEFAULT || layout == NowPlayingLayout.POSTER
+        val autoMixSkinSupported = (layout == NowPlayingLayout.DEFAULT && skin == null) || layout == NowPlayingLayout.POSTER
         val artworkGate = if (autoMixSkinSupported && !videoPresentation && !layoutPreview) {
             baseArtworkGate
         } else {
@@ -2761,6 +2766,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
     // overlays over the player, not part of any shape of it.
     val playerOverlays: @Composable () -> Unit = {
         PlayerThemesDrawer(playerHaze)
+        PlayerVisualizerDrawer(playerHaze)
         if (showVideoQuality) {
             VideoQualitySheet(
                 hazeState = playerHaze,
@@ -3626,7 +3632,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                             // for Nerds + Automix live cleanly at the bottom of the
                             // right pane so they never cover the sleeve.
                             CoverSkin(
-                                layout = layout.takeUnless { videoPresentation },
+                                skin = skin.takeUnless { videoPresentation },
                                 art = art.request.takeIf { remoteArt != null },
                                 trackKey = song.videoId,
                                 isPlaying = isPlaying,
@@ -4332,7 +4338,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                             0.dp
                         }
                         val maxArtWidth = if (!heroMode && !videoPresentation) {
-                            minOf(maxWidth + 16.dp, PLAYER_MAX_WIDTH)
+                            minOf(maxWidth + (skin?.overhang ?: 16.dp), PLAYER_MAX_WIDTH)
                         } else {
                             maxWidth
                         }
@@ -4601,7 +4607,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                         // it docks.
                         fun sleeveShown(): Float = bannerShown() * dockT()
                         fun sleeveCorner(): Dp {
-                            val corner = cardCorner(dockFrame.sleeve.width, density, layout) * (1f - sleeveShown())
+                            val corner = cardCorner(dockFrame.sleeve.width, density, skin) * (1f - sleeveShown())
                             val t = dockT()
                             return if (dock == null || t >= 1f) corner else lerp(dock.miniArtCorner(), corner, t)
                         }
@@ -4672,7 +4678,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                                 // banner included — a source on the surrounding layout
                                 // only captured its mesh backdrop.
                                 .hazeSource(playerHaze)
-                                .skinHalo(layout.takeUnless { videoPresentation }) { (1f - p() * 2.5f) * (dockT() * 2f - 1f) }
+                                .skinHalo(skin.takeUnless { videoPresentation }) { (1f - p() * 2.5f) * (dockT() * 2f - 1f) }
                                 .graphicsLayer {
                                     // Hands its opacity to a full-bleed clip as the clip
                                     // takes over, and takes it straight back if there
@@ -4952,7 +4958,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                                 }
                             }
                             CoverSkin(
-                                layout = layout.takeUnless { videoPresentation },
+                                skin = skin.takeUnless { videoPresentation },
                                 art = art.request.takeIf { remoteArt != null },
                                 trackKey = song.videoId,
                                 isPlaying = isPlaying,

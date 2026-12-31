@@ -467,6 +467,8 @@ internal fun AppNowPlayingContent(
                 },
                 onDismiss = actions::dismissPlayer,
                 onPickTheme = AppSettings::setSignalTheme,
+                onPickVisualizer = AppSettings::setVisualizer,
+                onPickMovement = AppSettings::setSubwooferIntensity,
             )
         },
     ) {

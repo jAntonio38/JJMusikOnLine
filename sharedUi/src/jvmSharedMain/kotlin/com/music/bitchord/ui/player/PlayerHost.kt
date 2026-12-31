@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.data.settings.PlayerVisualizer
 import com.music.bitchord.data.settings.SubwooferIntensity
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -351,6 +352,7 @@ interface PlayerSettingsSource {
     val vinylLandscapeFullDisc: StateFlow<Boolean> get() = DefaultVinylLandscapeFullDisc
     val tapeDeckAppearance: StateFlow<TapeDeckAppearance> get() = DefaultTapeDeckAppearance
     val speakerAppearance: StateFlow<SpeakerAppearance> get() = DefaultSpeakerAppearance
+    val visualizer: StateFlow<PlayerVisualizer> get() = DefaultVisualizer
     val subwooferIntensity: StateFlow<SubwooferIntensity> get() = DefaultSubwooferIntensity
     /** Tape Deck layout in landscape: both reels whole instead of cropped by the screen edges. */
     val tapeDeckWholeReels: StateFlow<Boolean> get() = DefaultTrue
@@ -431,6 +433,7 @@ private val DefaultVinylAppearance = MutableStateFlow(VinylAppearance())
 private val DefaultPosterVisualizer = MutableStateFlow(false)
 private val DefaultVinylLandscapeFullDisc = MutableStateFlow(false)
 private val DefaultTapeDeckAppearance = MutableStateFlow(TapeDeckAppearance())
+private val DefaultVisualizer = MutableStateFlow(PlayerVisualizer.OFF)
 private val DefaultSubwooferIntensity = MutableStateFlow(SubwooferIntensity.NORMAL)
 private val DefaultSpeakerAppearance = MutableStateFlow(SpeakerAppearance())
 private val DefaultPerSongLyricsOffsets = MutableStateFlow<Map<String, Int>>(emptyMap())

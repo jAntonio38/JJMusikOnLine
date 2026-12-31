@@ -35,11 +35,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.settings.NowPlayingLayout
 import com.music.bitchord.data.settings.SubwooferIntensity
-import com.music.bitchord.data.settings.isCoverSkin
+import com.music.bitchord.data.settings.PlayerVisualizer
 import com.music.bitchord.ui.theme.SignalStart
 import com.music.bitchord.ui.theme.SignalEnd
 import kotlin.math.PI
@@ -51,18 +52,33 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/** The corner of a cover skin's box, as a share of its side. */
-internal const val SKIN_CORNER = 0.2f
+/**
+ * What stands where the Default player's cover does. [corner] is its box's, as a share of its side, and [overhang]
+ * how much wider than the player's column it may be: the subwoofer all but fills the screen.
+ */
+internal enum class CoverSkinKind(val corner: Float, val overhang: Dp) {
+    SUBWOOFER(0.17f, 50.dp),
+    BARS(0.2f, 16.dp),
+    CIRCLE(0.2f, 16.dp),
+}
+
+/** A visualizer goes before the layout it is shown over. */
+internal fun coverSkinOf(layout: NowPlayingLayout, visualizer: PlayerVisualizer): CoverSkinKind? = when {
+    visualizer == PlayerVisualizer.BARS -> CoverSkinKind.BARS
+    visualizer == PlayerVisualizer.CIRCLE -> CoverSkinKind.CIRCLE
+    layout == NowPlayingLayout.SUBWOOFER -> CoverSkinKind.SUBWOOFER
+    else -> null
+}
 
 // Radii, as shares of half the box's side.
-private const val RING = 0.905f
-private const val RUBBER_OUTER = 0.875f
-private const val CONE = 0.80f
-private const val CAP = 0.405f
-private const val COVER = 0.375f
+private const val RING = 0.945f
+private const val RUBBER_OUTER = 0.922f
+private const val CONE = 0.858f
+private const val CAP = 0.435f
+private const val COVER = 0.404f
 
 // Where the screws are, from the box's edges as a share of its side.
-private const val SCREW_INSET = 0.094f
+private const val SCREW_INSET = 0.075f
 
 /** How much the cap in the centre and the cone round it grow on a full hit. */
 internal const val SUBWOOFER_CAP_TRAVEL = 0.06f
@@ -155,7 +171,7 @@ internal class SubwooferSpring {
     }
 }
 
-/** The same choice, for how far the Bars and Circle layouts reach. */
+/** The same choice, for how far the visualizers reach. */
 internal val SubwooferIntensity.reach: Float
     get() = when (this) {
         SubwooferIntensity.SOFT -> 0.7f
@@ -176,14 +192,14 @@ internal val SubwooferIntensity.travel: Float
  */
 @Composable
 internal fun BoxScope.CoverSkin(
-    layout: NowPlayingLayout?,
+    skin: CoverSkinKind?,
     art: Any?,
     trackKey: String,
     isPlaying: Boolean,
     presence: () -> Float,
     modifier: Modifier = Modifier,
 ) {
-    if (layout?.isCoverSkin != true) return
+    if (skin == null) return
     val latestPresence by rememberUpdatedState(presence)
     val shown by remember { derivedStateOf { latestPresence() > 0f } }
     if (!shown) return
@@ -211,10 +227,10 @@ internal fun BoxScope.CoverSkin(
             }
             .clearAndSetSemantics {},
     ) {
-        when (layout) {
-            NowPlayingLayout.BARS -> SpectrumBars(trackKey, isPlaying, Modifier.fillMaxSize())
-            NowPlayingLayout.CIRCLE -> SpectrumCircle(art, trackKey, isPlaying, Modifier.fillMaxSize())
-            else -> Subwoofer(art, trackKey, isPlaying, Modifier.fillMaxSize())
+        when (skin) {
+            CoverSkinKind.BARS -> SpectrumBars(trackKey, isPlaying, Modifier.fillMaxSize())
+            CoverSkinKind.CIRCLE -> SpectrumCircle(art, trackKey, isPlaying, Modifier.fillMaxSize())
+            CoverSkinKind.SUBWOOFER -> Subwoofer(art, trackKey, isPlaying, Modifier.fillMaxSize())
         }
     }
 }
@@ -223,8 +239,8 @@ internal fun BoxScope.CoverSkin(
  * What sets a cover skin's box off from the player behind it: a light a quarter wider than the box, brighter than it,
  * and a long shadow under it. Drawn outside the box, so it goes on ahead of anything that clips.
  */
-internal fun Modifier.skinHalo(layout: NowPlayingLayout?, presence: () -> Float): Modifier =
-    if (layout?.isCoverSkin != true) this else drawWithCache {
+internal fun Modifier.skinHalo(skin: CoverSkinKind?, presence: () -> Float): Modifier =
+    if (skin == null) this else drawWithCache {
         val colors = SignalTheme.colors
         val reach = size.minDimension * 0.80f
         val light = Brush.radialGradient(
@@ -235,7 +251,7 @@ internal fun Modifier.skinHalo(layout: NowPlayingLayout?, presence: () -> Float)
         )
         val drop = 26.dp.toPx()
         val spread = 40.dp.toPx()
-        val corner = size.width * SKIN_CORNER
+        val corner = size.width * skin.corner
         onDrawBehind {
             val shown = presence().coerceIn(0f, 1f)
             if (shown <= 0f) return@onDrawBehind
@@ -349,7 +365,7 @@ private fun DrawScope.drawSubwooferBox() {
     val half = size.minDimension / 2f
     if (half <= 0f) return
     val edge = 1.5.dp.toPx()
-    val corner = CornerRadius(size.width * SKIN_CORNER)
+    val corner = CornerRadius(size.width * CoverSkinKind.SUBWOOFER.corner)
     drawRoundRect(
         Brush.linearGradient(listOf(lerp(theme.surface, theme.end, 0.20f), theme.surface, lerp(theme.surface, theme.background, 0.7f))),
         cornerRadius = corner,
@@ -369,8 +385,8 @@ private fun DrawScope.drawSubwooferBox() {
     }
     // A shadow the driver sits down into, then the ring's unlit tube.
     drawCircle(
-        Brush.radialGradient(0.90f to Color.Black.copy(alpha = 0.55f), 1f to Color.Transparent, radius = half * 0.98f),
-        half * 0.98f,
+        Brush.radialGradient(0.94f to Color.Black.copy(alpha = 0.55f), 1f to Color.Transparent, radius = half),
+        half,
     )
     drawCircle(signalSweep(), half * RING, alpha = 0.42f, style = Stroke(half * 0.018f))
     val rubber = Brush.radialGradient(
@@ -402,11 +418,11 @@ private fun DrawScope.drawSubwooferLight() {
     // Many thin veils, wider ones further apart, so the glow thins out with no edge to it.
     for (i in GLOW_VEILS downTo 1) {
         val out = i / GLOW_VEILS.toFloat()
-        drawCircle(sweep, half * RING, alpha = 0.034f * (1.25f - out), style = Stroke(half * (0.02f + 0.26f * out * out)))
+        drawCircle(sweep, half * RING, alpha = 0.034f * (1.25f - out), style = Stroke(half * (0.02f + 0.17f * out * out)))
     }
     drawCircle(sweep, half * RING, style = Stroke(half * 0.022f))
     drawCircle(Color.White, half * RING, alpha = 0.45f, style = Stroke(half * 0.007f))
-    drawCircle(sweep, half * 0.838f, alpha = 0.32f, style = Stroke(half * 0.03f))
+    drawCircle(sweep, half * 0.888f, alpha = 0.32f, style = Stroke(half * 0.03f))
 }
 
 /** The cone: a dished disc covered in rings of dots, darker toward the cap. */

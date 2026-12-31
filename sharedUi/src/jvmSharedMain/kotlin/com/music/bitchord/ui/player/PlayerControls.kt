@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.data.settings.SubwooferIntensity
+import com.music.bitchord.data.settings.PlayerVisualizer
+import androidx.compose.material.icons.rounded.GraphicEq
 import kotlin.math.sin
 import kotlin.math.PI
 import com.music.bitchord.ui.components.SignalPress
@@ -801,6 +804,8 @@ class PlayerShortcuts(
     val onOpenEqualizer: () -> Unit,
     val onDismiss: () -> Unit = {},
     val onPickTheme: (SignalPalette) -> Unit = {},
+    val onPickVisualizer: (PlayerVisualizer) -> Unit = {},
+    val onPickMovement: (SubwooferIntensity) -> Unit = {},
 )
 
 val LocalPlayerShortcuts = staticCompositionLocalOf<PlayerShortcuts?> { null }
@@ -960,6 +965,8 @@ internal fun PlayerActionRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // Six across on the narrowest phone: they share the bar rather than each taking its own width.
+        val share = if (showModes) Modifier.width(50.dp) else Modifier.weight(1f)
         // Lyrics and the queue are two things to show in one place, so opening
         // either closes the other; lit to say which is up.
         BottomGlyph(
@@ -967,6 +974,7 @@ internal fun PlayerActionRow(
             contentDescription = stringResource(if (lyricsOpen) Res.string.close_lyrics else Res.string.open_lyrics),
             onClick = onToggleLyrics,
             highlighted = lyricsOpen,
+            modifier = share,
         )
         BottomGlyph(
             icon = BitChordIcons.Queue,
@@ -974,6 +982,7 @@ internal fun PlayerActionRow(
             onClick = onToggleQueue,
             highlighted = queueOpen,
             haptic = if (queueOpen) Haptic.Tap else Haptic.Expand,
+            modifier = share,
         )
         if (showModes) {
             // The rest of the bar turns into how the queue is played while the queue is up.
@@ -983,6 +992,16 @@ internal fun PlayerActionRow(
                 segmentWidth = if (compactToFit) BOTTOM_ACTION_SIZE else 52.dp,
             )
         } else {
+            if (shortcuts != null) {
+                val visualizer by PlayerSettings.visualizer.collectAsStateWithLifecycle()
+                BottomGlyph(
+                    icon = Icons.Rounded.GraphicEq,
+                    contentDescription = stringResource(Res.string.visualizer_title),
+                    onClick = { PlayerVisualizers.open = true },
+                    highlighted = visualizer != PlayerVisualizer.OFF,
+                    modifier = share,
+                )
+            }
             if (shortcuts != null && song != null) {
                 BottomGlyph(
                     icon = if (onDevice) Icons.Rounded.DownloadDone else BitChordIcons.Download,
@@ -990,11 +1009,13 @@ internal fun PlayerActionRow(
                     onClick = { if (!onDevice) shortcuts.onDownload(song) },
                     lit = onDevice,
                     tapWindowMs = 1_000L,
+                    modifier = share,
                 )
                 BottomGlyph(
                     icon = Icons.Rounded.Tune,
                     contentDescription = stringResource(Res.string.player_equalizer),
                     onClick = shortcuts.onOpenEqualizer,
+                    modifier = share,
                 )
             }
             val output = rememberOutputGlyph()
@@ -1003,6 +1024,7 @@ internal fun PlayerActionRow(
                 iconSize = output.size,
                 contentDescription = stringResource(Res.string.audio_output),
                 onClick = onOpenOutput,
+                modifier = share,
             )
         }
     }
@@ -1691,6 +1713,7 @@ private fun BottomGlyph(
     tapWindowMs: Long = 0L,
     /** The glyph alone in cyan: something done rather than something open. */
     lit: Boolean = false,
+    modifier: Modifier = Modifier.width(50.dp),
 ) {
     val haptics = rememberHaptics()
     // Read only from the click handler, never during composition, so writing it
@@ -1698,8 +1721,8 @@ private fun BottomGlyph(
     // is never the one that gets swallowed.
     val lastTap = remember { mutableLongStateOf(-tapWindowMs) }
     Box(
-        modifier = Modifier
-            .size(width = 50.dp, height = BOTTOM_ACTION_SIZE)
+        modifier = modifier
+            .height(BOTTOM_ACTION_SIZE)
             .clip(SignalShapes.BarItem)
             .background(if (highlighted) SignalStart.copy(alpha = 0.20f) else Color.Transparent)
             .clickable(

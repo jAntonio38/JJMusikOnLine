@@ -1011,6 +1011,7 @@ object AppSettings {
     private const val TAPE_DECK_TAPE_COLOR = "tape_deck_tape_color"
     private const val TAPE_DECK_ALBUM_COVER = "tape_deck_album_cover"
     val speakerAppearance = MutableStateFlow(SpeakerAppearance())
+    val visualizer = MutableStateFlow(PlayerVisualizer.OFF)
     val subwooferIntensity = MutableStateFlow(SubwooferIntensity.NORMAL)
     private const val SPEAKER_CONE_FINISH = "speaker_cone_finish"
     private const val SPEAKER_COLOR_MODE = "speaker_color_mode"
@@ -1762,6 +1763,9 @@ object AppSettings {
             ?: SeekbarStyle.WAVE
         // The old legacy mesh switch answers until a theme has been picked.
         val savedLayout = prefs.getString(KEY_NOW_PLAYING_LAYOUT, null)
+        // One test build kept the visualizers among the layouts.
+        val savedVisualizer = prefs.getString(KEY_VISUALIZER, null) ?: savedLayout
+        visualizer.value = PlayerVisualizer.entries.firstOrNull { it.name == savedVisualizer } ?: PlayerVisualizer.OFF
         nowPlayingLayout.value = NowPlayingLayout.entries.firstOrNull { it.name == savedLayout }
             ?: NowPlayingLayout.DEFAULT
         val defaultVinyl = VinylAppearance()
@@ -3055,6 +3059,7 @@ object AppSettings {
         spotifyCanvasAutoHide.value = canvasAutoHide
         updateEffectiveSpotifyCanvasSettings()
         nowPlayingLayout.value = layout
+        setVisualizer(PlayerVisualizer.OFF)
     }
 
     fun setSeekbarStyle(value: SeekbarStyle) {
@@ -3064,6 +3069,8 @@ object AppSettings {
     }
 
     fun setNowPlayingLayout(value: NowPlayingLayout) {
+        // Picking a layout is asking to see it.
+        setVisualizer(PlayerVisualizer.OFF)
         if (nowPlayingLayout.value == value) return
         nowPlayingLayout.value = value
         prefs.edit().putString(KEY_NOW_PLAYING_LAYOUT, value.name).apply()
@@ -3115,6 +3122,11 @@ object AppSettings {
     fun setSignalTheme(value: SignalPalette) {
         SignalTheme.palette = value
         prefs.edit().putString(KEY_SIGNAL_THEME, value.name).apply()
+    }
+
+    fun setVisualizer(value: PlayerVisualizer) {
+        visualizer.value = value
+        prefs.edit().putString(KEY_VISUALIZER, value.name).apply()
     }
 
     fun setSubwooferIntensity(value: SubwooferIntensity) {
@@ -4516,6 +4528,7 @@ object AppSettings {
     private const val KEY_VINYL_PLAYER_THEME = "vinyl_player_theme"
     private const val KEY_POSTER_PLAYER_THEME = "poster_player_theme"
     private const val KEY_TAPE_DECK_PLAYER_THEME = "tape_deck_player_theme"
+    private const val KEY_VISUALIZER = "player_visualizer"
     private const val KEY_SIGNAL_THEME = "signal_theme"
     private const val KEY_SUBWOOFER_INTENSITY = "subwoofer_intensity"
     private const val KEY_SPEAKER_PLAYER_THEME = "speaker_player_theme"

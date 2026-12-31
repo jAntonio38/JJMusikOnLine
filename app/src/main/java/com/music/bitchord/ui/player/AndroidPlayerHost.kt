@@ -162,7 +162,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val showQueueHistory get() = AppSettings.showQueueHistory
         override val hideVolumeBar get() = AppSettings.hideVolumeBar
         override fun hideVolumeBarFor(layout: NowPlayingLayout) = when (layout) {
-            NowPlayingLayout.DEFAULT, NowPlayingLayout.SUBWOOFER, NowPlayingLayout.BARS, NowPlayingLayout.CIRCLE -> AppSettings.hideVolumeBar
+            NowPlayingLayout.DEFAULT, NowPlayingLayout.SUBWOOFER -> AppSettings.hideVolumeBar
             NowPlayingLayout.VINYL -> AppSettings.hideVinylVolumeBar
             NowPlayingLayout.POSTER -> AppSettings.hidePosterVolumeBar
             NowPlayingLayout.TAPE_DECK -> AppSettings.hideTapeDeckVolumeBar
@@ -178,12 +178,13 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val vinylLandscapeFullDisc get() = AppSettings.vinylLandscapeFullDisc
         override val tapeDeckAppearance get() = AppSettings.tapeDeckAppearance
         override val speakerAppearance get() = AppSettings.speakerAppearance
+        override val visualizer get() = AppSettings.visualizer
         override val subwooferIntensity get() = AppSettings.subwooferIntensity
         override val tapeDeckWholeReels get() = AppSettings.tapeDeckWholeReels
         override val tapeDeckReelsLevel get() = AppSettings.tapeDeckReelsLevel
         override val playerTheme get() = AppSettings.playerTheme
         override fun playerThemeFor(layout: NowPlayingLayout) = when (layout) {
-            NowPlayingLayout.DEFAULT, NowPlayingLayout.SUBWOOFER, NowPlayingLayout.BARS, NowPlayingLayout.CIRCLE -> AppSettings.playerTheme
+            NowPlayingLayout.DEFAULT, NowPlayingLayout.SUBWOOFER -> AppSettings.playerTheme
             NowPlayingLayout.VINYL -> AppSettings.vinylPlayerTheme
             NowPlayingLayout.POSTER -> AppSettings.posterPlayerTheme
             NowPlayingLayout.TAPE_DECK -> AppSettings.tapeDeckPlayerTheme

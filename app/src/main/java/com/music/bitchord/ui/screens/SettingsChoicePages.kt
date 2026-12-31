@@ -1,6 +1,5 @@
 package com.music.bitchord.ui.screens
 
-import com.music.bitchord.data.settings.isCoverSkin
 import com.music.bitchord.data.settings.usesDefaultFrame
 import com.music.bitchord.data.settings.SubwooferIntensity
 import com.music.bitchord.ui.icons.SfIcons
@@ -891,7 +890,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.NowPlayingLayoutChoic
     val vinylLandscapeFullDisc by AppSettings.vinylLandscapeFullDisc.collectAsStateWithLifecycle()
     val hideVolume: (NowPlayingLayout) -> Boolean = { skin ->
         when (skin) {
-            NowPlayingLayout.DEFAULT, NowPlayingLayout.SUBWOOFER, NowPlayingLayout.BARS, NowPlayingLayout.CIRCLE -> defaultHide
+            NowPlayingLayout.DEFAULT, NowPlayingLayout.SUBWOOFER -> defaultHide
             NowPlayingLayout.VINYL -> vinylHide
             NowPlayingLayout.POSTER -> posterHide
             NowPlayingLayout.TAPE_DECK -> tapeDeckHide
@@ -900,7 +899,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.NowPlayingLayoutChoic
     }
     val themeFor: (NowPlayingLayout) -> PlayerTheme = { skin ->
         when (skin) {
-            NowPlayingLayout.DEFAULT, NowPlayingLayout.SUBWOOFER, NowPlayingLayout.BARS, NowPlayingLayout.CIRCLE -> defaultTheme
+            NowPlayingLayout.DEFAULT, NowPlayingLayout.SUBWOOFER -> defaultTheme
             NowPlayingLayout.VINYL -> vinylTheme
             NowPlayingLayout.POSTER -> posterTheme
             NowPlayingLayout.TAPE_DECK -> tapeDeckTheme
@@ -956,11 +955,11 @@ private fun androidx.compose.foundation.layout.ColumnScope.NowPlayingLayoutChoic
                         onClick = { onOpenChoice(SettingsChoiceKind.SPEAKER_APPEARANCE) },
                     )
                 }
-                if (skin.isCoverSkin) SubwooferIntensityRow()
+                if (skin == NowPlayingLayout.SUBWOOFER) SubwooferIntensityRow()
                 val volumeHidden = hideVolume(skin)
                 val setVolumeHidden: (Boolean) -> Unit = { hidden ->
                     when (skin) {
-                        NowPlayingLayout.DEFAULT, NowPlayingLayout.SUBWOOFER, NowPlayingLayout.BARS, NowPlayingLayout.CIRCLE -> defaultHide = hidden
+                        NowPlayingLayout.DEFAULT, NowPlayingLayout.SUBWOOFER -> defaultHide = hidden
                         NowPlayingLayout.VINYL -> vinylHide = hidden
                         NowPlayingLayout.POSTER -> posterHide = hidden
                         NowPlayingLayout.TAPE_DECK -> tapeDeckHide = hidden
@@ -983,7 +982,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.NowPlayingLayoutChoic
                 }
                 val setSkinTheme: (PlayerTheme) -> Unit = { selectedTheme ->
                     when (skin) {
-                        NowPlayingLayout.DEFAULT, NowPlayingLayout.SUBWOOFER, NowPlayingLayout.BARS, NowPlayingLayout.CIRCLE -> defaultTheme = selectedTheme
+                        NowPlayingLayout.DEFAULT, NowPlayingLayout.SUBWOOFER -> defaultTheme = selectedTheme
                         NowPlayingLayout.VINYL -> vinylTheme = selectedTheme
                         NowPlayingLayout.POSTER -> posterTheme = selectedTheme
                         NowPlayingLayout.TAPE_DECK -> tapeDeckTheme = selectedTheme
@@ -1214,7 +1213,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.SpeakerAppearancePage
     }
 }
 
-/** How hard the Subwoofer, Bars and Circle layouts move. Saved as it is picked, like the other skins' own switches. */
+/** How hard the Subwoofer layout and the visualizers move. Saved as it is picked, like the other skins' own switches. */
 @Composable
 private fun SubwooferIntensityRow() {
     val intensity by AppSettings.subwooferIntensity.collectAsStateWithLifecycle()

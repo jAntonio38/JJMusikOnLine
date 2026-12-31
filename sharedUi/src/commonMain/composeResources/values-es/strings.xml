@@ -407,8 +407,6 @@
     <string name="player_download">Descargar</string>
     <string name="player_equalizer">Ecualizador</string>
     <string name="layout_subwoofer">Subwoofer</string>
-    <string name="layout_bars">Barras</string>
-    <string name="layout_circle">Círculo</string>
     <string name="greeting_name">Hola, %1$s</string>
     <string name="player_close">Cerrar el reproductor</string>
     <string name="player_playing_from">Sonando desde</string>
@@ -428,4 +426,15 @@
     <string name="theme_amber_line">Cálido como un atardecer</string>
     <string name="theme_carbon">Carbón</string>
     <string name="theme_carbon_line">Negro puro, sin color</string>
+    <string name="visualizer_title">Visualizador</string>
+    <string name="visualizer_off">Ninguno</string>
+    <string name="visualizer_off_line">Muestra el diseño que elegiste</string>
+    <string name="visualizer_bars">Barras</string>
+    <string name="visualizer_bars_line">Suben con la música</string>
+    <string name="visualizer_circle">Círculo</string>
+    <string name="visualizer_circle_line">La portada con el sonido alrededor</string>
+    <string name="visualizer_movement">Movimiento</string>
+    <string name="movement_soft">Suave</string>
+    <string name="movement_normal">Normal</string>
+    <string name="movement_strong">Fuerte</string>
 </resources>
