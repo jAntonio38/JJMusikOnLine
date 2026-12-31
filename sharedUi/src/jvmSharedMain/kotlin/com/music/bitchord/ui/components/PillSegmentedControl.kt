@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.SignalShapes
+import com.music.bitchord.ui.theme.SignalBrush
+import com.music.bitchord.ui.theme.OnSignal
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -42,8 +46,9 @@ import kotlinx.coroutines.flow.first
 import kotlin.math.roundToInt
 
 /**
- * Apple's segmented control: a squircle track in the tertiary fill, and the
- * selected segment a squircle pill that slides between the others.
+ * Apple's segmented control in this app's own shapes: a rounded track, and the
+ * selected segment a rounded square in the signal gradient that slides between
+ * the others.
  *
  * The proportions are the Liquid Glass mode picker's, but both shapes are flat
  * fills — no backdrop is sampled — so it looks and costs the same whether
@@ -79,7 +84,6 @@ fun PillSegmentedControl(
     val measurer = rememberTextMeasurer()
     val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     val resolvedTrackColor = trackColor ?: TRACK_FILL.copy(alpha = if (light) LIGHT_TRACK_ALPHA else DARK_TRACK_ALPHA)
-    val resolvedPillColor = pillColor ?: if (light) Color.White else DARK_PILL
     val labelColor = if (light) Color.Black else Color.White
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val selected = selectedIndex.takeIf { it in options.indices }
@@ -177,7 +181,9 @@ fun PillSegmentedControl(
                                 }
                             }
                             .clip(PillShape)
-                            .background(resolvedPillColor),
+                            .then(
+                                if (pillColor != null) Modifier.background(pillColor) else Modifier.background(SignalBrush),
+                            ),
                     )
                 }
                 options.forEachIndexed { index, label ->
@@ -204,7 +210,11 @@ fun PillSegmentedControl(
                         Text(
                             text = label,
                             style = style,
-                            color = if (index in disabled) labelColor.copy(alpha = DISABLED_LABEL_ALPHA) else labelColor,
+                            color = when {
+                                index in disabled -> labelColor.copy(alpha = DISABLED_LABEL_ALPHA)
+                                index == selected && pillColor == null -> OnSignal
+                                else -> labelColor
+                            },
                             maxLines = 1,
                             softWrap = false,
                         )
@@ -221,16 +231,13 @@ private fun Modifier.atX(x: Float): Modifier = layout { measurable, constraints 
     layout(placeable.width, placeable.height) { placeable.place(IntOffset(x.roundToInt(), 0)) }
 }
 
-private val TrackShape = SquirclePillShape()
-private val PillShape = SquirclePillShape()
+private val TrackShape = RoundedCornerShape(17.dp)
+private val PillShape = SignalShapes.Chip
 
 /** Apple's tertiary fill: a grey at a quarter on dark and an eighth on light. */
 private val TRACK_FILL = Color(0xFF767680)
 private const val DARK_TRACK_ALPHA = 0.24f
 private const val LIGHT_TRACK_ALPHA = 0.12f
-
-/** The selected segment on dark, Apple's lifted grey; on light it is white. */
-private val DARK_PILL = Color(0xFF636366)
 
 private val TRACK_PADDING = 4.dp
 /** Air either side of a label: past this a segment reads as a word, not a cramped tab. */

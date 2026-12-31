@@ -810,6 +810,9 @@ internal class AppPlaybackActions(
         }
     }
 
+    /** Home's own way to the Local Music tab, wherever the bar has it. */
+    fun openLocalMusic() = onTabSelected(visibleTabIds.indexOf(TAB_LOCAL))
+
     private fun tabAtRoot() = viewModel.navigator.entries.isEmpty() && viewModel.detailStack.value.isEmpty()
 
     fun goBack() {

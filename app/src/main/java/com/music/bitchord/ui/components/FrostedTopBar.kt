@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.SignalShapes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -363,7 +364,7 @@ private fun ArtworkPageBackButton(
     hazeState: HazeState?,
     modifier: Modifier = Modifier,
 ) {
-    val shape = CircleShape
+    val shape = SignalShapes.Control
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val useLiquidGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
     val contentColor = if (useLiquidGlass && !reduceDynamicBlur) {
@@ -395,7 +396,7 @@ private fun ArtworkPageActions(
 ) {
     ActionsRow(
         modifier = modifier
-            .then(artworkPageSurface(shape = CircleShape, hazeState = hazeState))
+            .then(artworkPageSurface(shape = SignalShapes.Control, hazeState = hazeState))
             // Keep the right edge fixed while a new action opens room to its
             // left. The surface itself therefore grows instead of jumping to
             // its new width in a single frame.
@@ -450,8 +451,8 @@ private fun ActionsRow(modifier: Modifier, content: @Composable () -> Unit) {
 }
 
 /**
- * The bar's accessory — the Search tab's field — as a squircle pill at the
- * height of the controls beside it, in the field's own solid fill.
+ * The bar's accessory — the Search tab's field — as a rounded box at the
+ * height of the controls beside it, in the field's own solid fill and a cyan edge.
  *
  * Deliberately the same with Liquid Glass on as off: the field is somewhere
  * to type, and on glass its hint and text took the glass's content colour
@@ -460,13 +461,13 @@ private fun ActionsRow(modifier: Modifier, content: @Composable () -> Unit) {
  */
 @Composable
 private fun AccessoryPill(content: @Composable () -> Unit) {
-    val shape = remember { SquirclePillShape() }
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(TOP_CONTROL_SIZE)
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .clip(SignalShapes.Control)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f), SignalShapes.Control),
     ) {
         CompositionLocalProvider(LocalSearchFieldOnSurface provides true, content = content)
     }

@@ -1,5 +1,10 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.runtime.getValue
+import com.music.bitchord.ui.theme.SignalShapes
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.bitchord.ui.player.PlayerSettings
+import androidx.compose.ui.graphics.graphicsLayer
 import com.music.bitchord.sharedui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.background
@@ -71,6 +76,15 @@ fun SearchField(
         onSubmit()
         focusManager.clearFocus()
     }
+    // The header's magnifier breathes with the header's logo; anywhere else it is just an icon.
+    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val breathing = LocalSearchFieldOnSurface.current && !reduceAnimation && LocalPlayingBarsMotion.current
+    val clock = rememberSignalClock(breathing)
+    val glassBreath = if (breathing) {
+        Modifier.graphicsLayer { alpha = 0.6f + 0.4f * signalBreath(clock.value) }
+    } else {
+        Modifier
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -81,7 +95,7 @@ fun SearchField(
                     // Fixed height prevents the row from growing when text is entered
                     Modifier
                         .height(46.dp)
-                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(11.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant, SignalShapes.Control)
                 },
             )
             // Asymmetric: the magnifier is a button now and wants a real touch
@@ -97,9 +111,10 @@ fun SearchField(
         Icon(
             Icons.Rounded.Search,
             contentDescription = stringResource(Res.string.search),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier
                 .size(32.dp)
+                .then(glassBreath)
                 .clip(CircleShape)
                 .clickable(enabled = query.isNotBlank(), onClick = submit)
                 .padding(6.dp),

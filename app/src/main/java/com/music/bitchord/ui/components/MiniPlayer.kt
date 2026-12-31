@@ -1,5 +1,13 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.graphics.luminance
+import com.music.bitchord.ui.theme.SignalShapes
+import com.music.bitchord.ui.theme.SignalLineBrush
+import com.music.bitchord.ui.theme.OnSignal
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithContent
 import com.music.bitchord.R
 
 import androidx.compose.foundation.background
@@ -80,66 +88,37 @@ import kotlin.math.abs
 import kotlin.math.sqrt
 
 /**
- * The transport buttons' touch target. Material's default 48dp is what a bar
- * this slim is really made of, so it sets the height on its own.
+ * The transport buttons' touch target, and the play button's gradient plate. Under
+ * Material's 48dp so the artwork beside it sets the bar's height.
  */
-private val GLYPH_SLOT = 40.dp
+private val GLYPH_SLOT = 42.dp
 
-/**
- * The play and skip glyphs themselves.
- *
- * Deliberately grown inside [GLYPH_SLOT] rather than by growing the slot: the
- * slot is level with the 40dp artwork opposite it, and it is the taller of the
- * two that sets the row's height — so a bigger slot would make the whole bar
- * taller, which is not what a bigger glyph is being asked for. At 32 there is
- * still 4dp of clearance to the slot's edge on every side.
- */
-private val GLYPH_SIZE = 32.dp
+/** The play glyph, inside its gradient plate of [GLYPH_SLOT]. */
+private val GLYPH_SIZE = 27.dp
 
 /** The spinner that stands in for the play glyph, kept in proportion to it. */
 private val SPINNER_SIZE = 22.dp
 
 /**
- * The gap between the two transport controls.
- *
- * Material asks for at least 8dp between adjacent touch targets, and these had
- * none: two [GLYPH_SLOT] boxes sharing an edge, so the boundary between "pause"
- * and "skip" was a line with nothing either side of it. What space there looked
- * to be was only the margin each glyph keeps inside its own slot, and a thumb
- * lands on a target's edge far more often than it lands on a glyph's.
- *
- * Taken from the title's width rather than the bar's height, so nothing above
- * or below it moves.
+ * The gap between the two transport controls. Small, because the play button's plate
+ * already marks where it ends and the skip glyph keeps its own margin inside its slot.
  */
-private val TRANSPORT_GAP = 8.dp
+private val TRANSPORT_GAP = 4.dp
 
-/**
- * Vertical padding, which with the 40dp artwork sets the bar's height at 56dp
- * and so its pill radius at 28.
- */
+/** With the 44dp artwork this sets the bar's height at 60dp. */
 private val ROW_PADDING_VERTICAL = 8.dp
 
-/**
- * Horizontal padding, deliberately larger than the vertical.
- *
- * A pill's ends are semicircles, so the edge nearest the artwork is not the
- * one beside it but the one curving away above and below it. At the artwork's
- * top corner that edge has already come 8.4dp in from the left — level with
- * where square corners would have put the whole side. Padding the ends by the
- * vertical figure would leave the artwork touching the curve; 12 clears it
- * with room, and reads as centred rather than jammed into the round.
- */
-private val ROW_PADDING_HORIZONTAL = 12.dp
+/** A little more than the vertical, for the bar's rounded corners. */
+private val ROW_PADDING_HORIZONTAL = 10.dp
 
-/**
- * The artwork's corner, on the 8dp every other thumbnail in the app carries.
- *
- * It used to be 7, picked so the bar's corner could sit concentric with it.
- * A pill has no corner to be concentric with — its radius is whatever half the
- * height happens to be — so that constraint is gone and the artwork can go
- * back to matching [SongRow].
- */
-private val ART_CORNER = 8.dp
+/** Concentric with the bar's own 22dp corner across the row's 8dp of padding. */
+private val ART_CORNER = 14.dp
+
+/** The cover, level with [GLYPH_SLOT] opposite it give or take the plate's own edge. */
+private val ART_SIZE = 44.dp
+
+/** The line along the foot of the bar that fills as the track plays. */
+private val PROGRESS_HEIGHT = 3.dp
 
 /** Distance that makes a horizontal drag an intentional track change. */
 private val TRACK_SWIPE_THRESHOLD = 72.dp
@@ -346,7 +325,7 @@ internal fun Modifier.playerDockArt(dock: PlayerDock?, corner: Dp): Modifier {
 }
 
 /** The mini player's cover for a music video: 16:9 at the cover's 40dp height. */
-private val VIDEO_ART_WIDTH = 71.dp
+private val VIDEO_ART_WIDTH = 78.dp
 
 /** Frosted mini player that rides just above the floating tab bar. */
 @OptIn(ExperimentalHazeMaterialsApi::class)
@@ -369,6 +348,8 @@ fun MiniPlayer(
     pull: MiniPlayerPull? = null,
     /** False while the expanded player covers this bar. */
     animationsActive: Boolean = true,
+    /** How far through the track it is, 0 to 1. Asked for at draw, so the playhead recomposes nothing. */
+    progress: () -> Float = { 0f },
     modifier: Modifier = Modifier,
     autoMixArtwork: (@Composable (String?, Modifier) -> Unit)? = null,
 ) {
@@ -381,11 +362,12 @@ fun MiniPlayer(
         active = animationsActive && !isLoading,
         reduceMotion = reduceAnimation,
     )
-    // percent rather than a dp figure, so the corner stays exactly half the
-    // height if the row's contents ever change it — which is what keeps a pill
-    // a pill instead of a rounded rectangle. Same idiom as [FloatingBottomBar]
-    // directly below it, so the two shapes are the same family.
-    val shape = RoundedCornerShape(percent = 50)
+    val shape = SignalShapes.MiniPlayer
+    // On a white page the raised blue of the tiles behind it would swallow the bar.
+    val container = MaterialTheme.colorScheme.run {
+        if (background.luminance() > 0.5f) surface else surfaceContainerHigh
+    }
+    val currentProgress by rememberUpdatedState(progress)
     Box(
         modifier = modifier
             .padding(horizontal = BAR_GUTTER)
@@ -406,15 +388,27 @@ fun MiniPlayer(
             .clip(shape)
             .then(
                 if (reduceDynamicBlur) {
-                    Modifier.background(MaterialTheme.colorScheme.surface)
+                    Modifier.background(container)
                 } else {
                     Modifier.optimizedHazeEffect(
                         state = hazeState,
-                        style = HazeMaterials.thin(MaterialTheme.colorScheme.surface),
+                        style = HazeMaterials.thick(container),
                     )
                 },
             )
             .border(0.5.dp, Color.White.copy(alpha = 0.10f), shape)
+            .drawWithContent {
+                drawContent()
+                val line = PROGRESS_HEIGHT.toPx()
+                val played = size.width * currentProgress()
+                if (played > 0f) {
+                    drawRect(
+                        brush = SignalLineBrush,
+                        topLeft = Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - played else 0f, size.height - line),
+                        size = Size(played, line),
+                    )
+                }
+            }
             // Deliberately silent: the whole bar is the target, so it catches
             // stray taps meant for the page behind it, and the sheet rising is
             // its own confirmation. The glyphs on it still buzz.
@@ -434,12 +428,12 @@ fun MiniPlayer(
             val showsPicture = song.isVideo &&
                 com.music.bitchord.ui.player.PlayerPlatform.host.showsMusicVideoPicture(song.videoId)
             val artWidth by animateDpAsState(
-                targetValue = if (showsPicture && !VideoThumbnails.square) VIDEO_ART_WIDTH else 40.dp,
+                targetValue = if (showsPicture && !VideoThumbnails.square) VIDEO_ART_WIDTH else ART_SIZE,
                 label = "miniArtWidth",
             )
             Box(
                 modifier = Modifier
-                    .size(width = artWidth, height = 40.dp)
+                    .size(width = artWidth, height = ART_SIZE)
                     .playerDockArt(dock, ART_CORNER)
                     .clip(RoundedCornerShape(ART_CORNER))
                     .thumbnailBorder(RoundedCornerShape(ART_CORNER))
@@ -477,9 +471,9 @@ fun MiniPlayer(
                 )
             }
             if (isLoading) {
-                Box(Modifier.size(GLYPH_SLOT), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(GLYPH_SLOT).signalPlate(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(
-                        color = MaterialTheme.colorScheme.onBackground,
+                        color = OnSignal,
                         strokeWidth = 2.dp,
                         modifier = Modifier.size(SPINNER_SIZE),
                     )
@@ -491,7 +485,7 @@ fun MiniPlayer(
                         playPauseMotion.onTap()
                         onPlayPause()
                     },
-                    modifier = Modifier.size(GLYPH_SLOT),
+                    modifier = Modifier.size(GLYPH_SLOT).signalPlate(),
                 ) {
                     PlayerPlayPauseGlyph(
                         motion = playPauseMotion,
@@ -500,7 +494,7 @@ fun MiniPlayer(
                         playPainter = rememberVectorPainter(Icons.Rounded.PlayArrow),
                         pausePainter = rememberVectorPainter(Icons.Rounded.Pause),
                         contentDescription = stringResource(if (isPlaying) R.string.pause else R.string.play),
-                        tint = MaterialTheme.colorScheme.onBackground,
+                        tint = OnSignal,
                         modifier = Modifier.size(GLYPH_SIZE),
                     )
                 }

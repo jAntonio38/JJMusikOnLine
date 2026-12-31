@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.SignalShapes
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.layout.ContentScale
 import com.music.bitchord.ui.LocalPullToRefreshEnabled
 import com.music.bitchord.ui.AppUiHost
@@ -348,17 +351,20 @@ fun SongRow(
     showDuration: Boolean = true,
     showHiRes: Boolean = true,
     showInPlaylistBadge: Boolean = true,
+    /** Says ahead of the artist whether the track is on this phone or comes over the network. */
+    showOrigin: Boolean = false,
 ) {
     SwipeToQueueBox(
         onSwipeToQueue = onSwipeToQueue,
         modifier = modifier,
+        rowBackground = rowBackground,
     ) {
         SongRowContent(
             song = song,
             onClick = onClick,
             onLongPress = onLongPress,
             onMore = onMore ?: onLongPress,
-            modifier = if (onSwipeToQueue != null) Modifier.background(rowBackground) else modifier,
+            modifier = if (onSwipeToQueue != null) Modifier else modifier,
             trackNumber = trackNumber,
             titleColor = titleColor,
             subtitleColor = subtitleColor,
@@ -373,6 +379,7 @@ fun SongRow(
             showDuration = showDuration,
             showHiRes = showHiRes,
             showInPlaylistBadge = showInPlaylistBadge,
+            showOrigin = showOrigin,
         )
     }
 }
@@ -387,6 +394,11 @@ fun SongRow(
 fun SwipeToQueueBox(
     onSwipeToQueue: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    /**
+     * Laid under the row while it is off its mark, so the label it uncovers doesn't show
+     * through it. At rest the row is clear, and the page's own light carries on behind it.
+     */
+    rowBackground: Color = Color.Unspecified,
     content: @Composable () -> Unit,
 ) {
     if (onSwipeToQueue == null) {
@@ -436,9 +448,13 @@ fun SwipeToQueueBox(
             QueueSwipeBackground(offsetProvider = { offsetX.floatValue })
         }
         Box(
-            Modifier.graphicsLayer {
-                translationX = offsetX.floatValue
-            },
+            Modifier
+                .graphicsLayer {
+                    translationX = offsetX.floatValue
+                }
+                .drawBehind {
+                    if (offsetX.floatValue != 0f && rowBackground.isSpecified) drawRect(rowBackground)
+                },
         ) {
             content()
         }
@@ -491,7 +507,7 @@ private fun QueueSwipeLabel(playNext: Boolean) {
     }
 }
 
-private val ROW_THUMB_SHAPE = RoundedCornerShape(8.dp)
+private val ROW_THUMB_SHAPE = SignalShapes.Thumb
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -515,6 +531,8 @@ private fun SongRowContent(
     showDuration: Boolean = true,
     showHiRes: Boolean = true,
     showInPlaylistBadge: Boolean = true,
+    /** Says ahead of the artist whether the track is on this phone or comes over the network. */
+    showOrigin: Boolean = false,
 ) {
     // Plain color reads instead of per-row animateColorAsState keep fast list flings allocation-free on low-spec DAPs.
     val resolvedTitleColor = if (isCurrent && !searchPlayingStyle) activeTint else titleColor
@@ -614,6 +632,10 @@ private fun SongRowContent(
             ).joinToString(" · ")
             val quality = if (showSourceQuality) song.sourceQualityBadge() else null
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (showOrigin) {
+                    OriginTag(isOnDevice(song))
+                    Spacer(Modifier.width(7.dp))
+                }
                 if (quality != null) {
                     SourceQualityBadge(
                         quality = quality,
@@ -633,7 +655,8 @@ private fun SongRowContent(
         if (showInPlaylistBadge) {
             InPlaylistBadge(song = song, tint = subtitleColor)
         }
-        if (downloadedTint != null) {
+        // The origin tag already says a download is here.
+        if (downloadedTint != null && !showOrigin) {
             DownloadedBadge(song.videoId, downloadedTint)
         }
         if (selected) {

@@ -1,5 +1,18 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.ui.unit.offset
+import androidx.compose.ui.layout.layout
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.sp
+import org.jetbrains.compose.resources.StringResource
+import com.music.bitchord.data.model.TopPickMood
+import com.music.bitchord.ui.components.SignalPlayButton
+import com.music.bitchord.ui.components.SignalChipRow
+import com.music.bitchord.ui.components.SignalChip
+import com.music.bitchord.ui.theme.SignalViolet
+import com.music.bitchord.ui.theme.SignalCyan
+import com.music.bitchord.ui.theme.SignalShapes
 import com.music.bitchord.ui.graphics.rememberBrowseArtworkRequest
 import com.music.bitchord.ui.components.uniqueKeys
 
@@ -124,7 +137,6 @@ fun SearchScreen(
     onSongLongPress: (Song) -> Unit,
     onSongSwipe: (Song) -> Unit,
     onTopResultPlay: (Song) -> Unit,
-    onTopResultPlaylist: (Song) -> Unit,
     onBrowseClick: (BrowseItem) -> Unit,
     /**
      * Holding an album or playlist hit rather than tapping it — the same menu
@@ -187,6 +199,8 @@ fun SearchScreen(
      */
     sourceSwitcher: (@Composable () -> Unit)? = null,
     searchElsewhere: SearchElsewhere? = null,
+    /** A mood tile under the blank page's recents, and its name. Null leaves the tiles out. */
+    onMoodClick: ((TopPickMood, String) -> Unit)? = null,
 ) {
     val sourceResults = if (searchingAddons) addonResults else libraryResults
     val sourceKeys = remember(sourceResults) {
@@ -328,10 +342,10 @@ fun SearchScreen(
                         )
                     }
                 }
-                results == null -> if (history.isEmpty()) {
-                    item { MessageState(stringResource(Res.string.search_empty)) }
-                } else {
-                    recentSearches(
+                results == null -> {
+                    if (history.isEmpty()) {
+                        if (onMoodClick == null) item { MessageState(stringResource(Res.string.search_empty)) }
+                    } else recentSearches(
                         history = history,
                         currentSong = currentSong,
                         isPlaying = isPlaying,
@@ -341,6 +355,7 @@ fun SearchScreen(
                         onClear = onHistoryClear,
                         onSongSwipe = onSongSwipe,
                     )
+                    if (onMoodClick != null) moodTiles(onMoodClick)
                 }
                 results is UiState.Loading -> songListSkeleton(circular = filter == SearchFilter.ARTISTS)
                 results is UiState.Error -> item {
@@ -357,11 +372,11 @@ fun SearchScreen(
                             SwipeToQueueBox(
                                 onSwipeToQueue = { onSongSwipe(topResult.song) },
                                 modifier = Modifier.fillMaxWidth(),
+                                rowBackground = MaterialTheme.colorScheme.background,
                             ) {
                                 TopResultCard(
                                     song = topResult.song,
                                     onPlay = { onTopResultPlay(topResult.song) },
-                                    onPlaylist = { onTopResultPlaylist(topResult.song) },
                                     onLongPress = { onSongLongPress(topResult.song) },
                                 )
                             }
@@ -369,23 +384,23 @@ fun SearchScreen(
                     }
                     sections.forEachIndexed { sectionIndex, section ->
                         section.title?.let { title ->
-                            item(key = "search-section:$title") {
+                            item(key = "search-section:${title.key}") {
                                 Text(
-                                    text = title,
+                                    text = stringResource(title),
                                     modifier = Modifier.padding(
                                         start = PAGE_GUTTER,
                                         end = PAGE_GUTTER,
                                         top = 16.dp,
                                         bottom = 6.dp,
                                     ),
-                                    style = MaterialTheme.typography.titleSmall,
+                                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp),
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
                             }
                         }
                         itemsIndexed(
                             items = section.rows,
-                            key = { index, _ -> "${section.title.orEmpty()}:${sectionKeys[sectionIndex][index]}" },
+                            key = { index, _ -> "${section.title?.key.orEmpty()}:${sectionKeys[sectionIndex][index]}" },
                             contentType = { _, row -> when (row) {
                                 is SearchResult.TopTrack -> "top"
                                 is SearchResult.Track -> "track"
@@ -404,18 +419,12 @@ fun SearchScreen(
                                     isCurrent = isCurrentRow(row.song),
                                     isPlaying = isPlaying && isCurrentRow(row.song),
                                     searchPlayingStyle = true,
+                                    showOrigin = true,
                                 )
                                 is SearchResult.Browse -> BrowseRow(
                                     item = row.item,
                                     onClick = { onBrowseClick(row.item) },
                                     onLongPress = onBrowseLongPress?.let { { it(row.item) } },
-                                )
-                            }
-                            if (index < section.rows.lastIndex) {
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
-                                    thickness = 0.5.dp,
-                                    color = MaterialTheme.colorScheme.outline,
                                 )
                             }
                         }
@@ -456,11 +465,18 @@ private fun SearchSelectors(
     }
     val filters: @Composable (Modifier) -> Unit = { modifier ->
         if (filter != null) {
-            PillSegmentedControl(
-                options = SearchFilter.entries.map { it.label },
-                selectedIndex = filter.ordinal,
-                onSelect = { onFilterChange(SearchFilter.entries[it]) },
-                modifier = modifier.padding(bottom = 6.dp),
+            SignalChipRow(
+                chips = SearchFilter.entries.map { option ->
+                    SignalChip(stringResource(option.title()), selected = option == filter) { onFilterChange(option) }
+                },
+                // Scrolls edge to edge, out through the gutter the switcher above it keeps.
+                modifier = modifier
+                    .layout { measurable, constraints ->
+                        val gutter = PAGE_GUTTER.roundToPx()
+                        val placeable = measurable.measure(constraints.offset(horizontal = gutter * 2))
+                        layout(placeable.width - gutter * 2, placeable.height) { placeable.place(-gutter, 0) }
+                    }
+                    .padding(top = 4.dp, bottom = 8.dp),
             )
         }
     }
@@ -482,17 +498,27 @@ private fun SearchSelectors(
     }
 }
 
-private data class SearchSection(val title: String?, val rows: List<SearchResult>)
+private fun SearchFilter.title(): StringResource = when (this) {
+    SearchFilter.ALL -> Res.string.search_all
+    SearchFilter.SONGS -> Res.string.search_songs
+    SearchFilter.VIDEOS -> Res.string.search_videos
+    SearchFilter.ALBUMS -> Res.string.albums
+    SearchFilter.ARTISTS -> Res.string.artists
+    SearchFilter.PLAYLISTS -> Res.string.playlists
+    SearchFilter.LIBRARY -> Res.string.search_library
+}
+
+private data class SearchSection(val title: StringResource?, val rows: List<SearchResult>)
 
 /** The unfiltered page is useful only when its mixed result types are readable at a glance. */
 private fun searchSections(rows: List<SearchResult>, filter: SearchFilter): List<SearchSection> {
     if (filter != SearchFilter.ALL) return listOf(SearchSection(null, rows))
     return listOf(
-        SearchSection("Songs", rows.filterIsInstance<SearchResult.Track>()),
-        SearchSection("Artists", rows.filterIsInstance<SearchResult.Browse>().filter { it.item.type == BrowseType.ARTIST }),
-        SearchSection("Albums", rows.filterIsInstance<SearchResult.Browse>().filter { it.item.type == BrowseType.ALBUM }),
-        SearchSection("Playlists", rows.filterIsInstance<SearchResult.Browse>().filter { it.item.type == BrowseType.PLAYLIST }),
-        SearchSection("More", rows.filterIsInstance<SearchResult.Browse>().filter { it.item.type == BrowseType.OTHER }),
+        SearchSection(Res.string.search_songs, rows.filterIsInstance<SearchResult.Track>()),
+        SearchSection(Res.string.artists, rows.filterIsInstance<SearchResult.Browse>().filter { it.item.type == BrowseType.ARTIST }),
+        SearchSection(Res.string.albums, rows.filterIsInstance<SearchResult.Browse>().filter { it.item.type == BrowseType.ALBUM }),
+        SearchSection(Res.string.playlists, rows.filterIsInstance<SearchResult.Browse>().filter { it.item.type == BrowseType.PLAYLIST }),
+        SearchSection(Res.string.search_more, rows.filterIsInstance<SearchResult.Browse>().filter { it.item.type == BrowseType.OTHER }),
     ).filter { it.rows.isNotEmpty() }
 }
 
@@ -593,76 +619,115 @@ private fun LazyListScope.librarySearchResults(
 private fun TopResultCard(
     song: Song,
     onPlay: () -> Unit,
-    onPlaylist: () -> Unit,
     onLongPress: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 18.dp, bottom = 8.dp)
+            .padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 10.dp, bottom = 8.dp)
+            .clip(SignalShapes.Panel)
+            .background(TopResultFill)
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), SignalShapes.Panel)
             .longPressMenuClickable(onClick = onPlay, onLongClick = onLongPress)
-            .contextClick(onLongPress),
+            .contextClick(onLongPress)
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = "Top result",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurface,
+        AsyncImage(
+            model = rememberBrowseArtworkRequest(song.thumbnailUrl?.artworkAt(ROW_ART_PX), ROW_ART_PX),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .trackArtSize(72.dp, song.isVideo)
+                .clip(SignalShapes.Tile)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
         )
-        Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AsyncImage(
-                model = rememberBrowseArtworkRequest(song.thumbnailUrl?.artworkAt(ROW_ART_PX), ROW_ART_PX),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.trackArtSize(72.dp, song.isVideo).clip(RoundedCornerShape(10.dp)),
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = stringResource(Res.string.search_top_result),
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = song.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = song.artist,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            RowMoreButton(
-                onClick = onLongPress,
-                tint = MaterialTheme.colorScheme.onSurface,
-                iconSize = 24.dp,
+            Text(
+                text = song.title,
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 23.sp),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = song.artist,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(
-                onClick = onPlay,
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-            ) {
-                Icon(Icons.Rounded.PlayArrow, contentDescription = null)
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(Res.string.play))
-            }
-            OutlinedButton(
-                onClick = onPlaylist,
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-            ) {
-                Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, contentDescription = null)
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(Res.string.playlist_action))
+        RowMoreButton(onClick = onLongPress)
+        Spacer(Modifier.width(14.dp))
+        SignalPlayButton(stringResource(Res.string.play), onPlay)
+    }
+}
+
+/** The gradient let down to a tint, for a panel that holds text. */
+private val TopResultFill = Brush.linearGradient(
+    listOf(SignalCyan.copy(alpha = 0.13f), SignalViolet.copy(alpha = 0.20f)),
+)
+
+/** The blank page's way in without a word typed: each tile plays that mood. */
+private fun LazyListScope.moodTiles(onClick: (TopPickMood, String) -> Unit) {
+    item(key = "moods:header") {
+        Text(
+            text = stringResource(Res.string.find_your_mood),
+            style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp),
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 18.dp, bottom = 10.dp),
+        )
+    }
+    items(SearchMoods.chunked(2), key = { row -> "moods:${row.first().first.name}" }) { row ->
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            row.forEach { (mood, colors) ->
+                val name = stringResource(mood.titleRes())
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(72.dp)
+                        .clip(SignalShapes.Tile)
+                        .background(Brush.linearGradient(colors))
+                        .clickable { onClick(mood, name) }
+                        .padding(14.dp),
+                ) {
+                    Text(
+                        text = name,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
 }
+
+/** Dark enough at both ends for the white name on them. */
+private val SearchMoods = listOf(
+    TopPickMood.ENERGY to listOf(Color(0xFF157F90), Color(0xFF0D4453)),
+    TopPickMood.FOCUS to listOf(Color(0xFF5419B0), Color(0xFF2E1168)),
+    TopPickMood.PARTY to listOf(Color(0xFFA8165E), Color(0xFF560C3C)),
+    TopPickMood.FEEL_GOOD to listOf(Color(0xFFA15210), Color(0xFF55290A)),
+    TopPickMood.RELAX to listOf(Color(0xFF12735A), Color(0xFF0A3B34)),
+    TopPickMood.LOVE to listOf(Color(0xFFA62340), Color(0xFF561022)),
+    TopPickMood.FEELING_BLUE to listOf(Color(0xFF23509E), Color(0xFF122A5C)),
+    TopPickMood.SLEEP to listOf(Color(0xFF3A3F8F), Color(0xFF1B1D4C)),
+)
 
 /**
  * What YouTube would complete the half-typed query to, in place of the results
@@ -832,11 +897,14 @@ private fun TypeaheadSongRow(
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
 ) {
-    SwipeToQueueBox(onSwipeToQueue = onSwipeToQueue, modifier = Modifier.fillMaxWidth()) {
+    SwipeToQueueBox(
+        onSwipeToQueue = onSwipeToQueue,
+        modifier = Modifier.fillMaxWidth(),
+        rowBackground = MaterialTheme.colorScheme.background,
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.background)
                 .longPressMenuClickable(
                     onClick = onClick,
                     onLongClick = onLongPress,
@@ -853,8 +921,8 @@ private fun TypeaheadSongRow(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .matchParentSize()
-                        .clip(RoundedCornerShape(8.dp))
-                        .thumbnailBorder(RoundedCornerShape(8.dp))
+                        .clip(SignalShapes.Thumb)
+                        .thumbnailBorder(SignalShapes.Thumb)
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 )
                 if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
@@ -905,7 +973,7 @@ private fun LazyListScope.recentSearches(
         ) {
             Text(
                 text = stringResource(Res.string.recent_searches),
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp),
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.weight(1f),
             )
@@ -953,7 +1021,7 @@ private fun LazyListScope.recentAddonSearches(
         ) {
             Text(
                 text = stringResource(Res.string.recent_searches),
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp),
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.weight(1f),
             )
@@ -1028,11 +1096,11 @@ private fun RecentSearchEntityRow(
     SwipeToQueueBox(
         onSwipeToQueue = onSwipeToQueue,
         modifier = Modifier.fillMaxWidth(),
+        rowBackground = MaterialTheme.colorScheme.background,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.background)
                 .longPressMenuClickable(
                     onClick = onClick,
                     onLongClick = onLongPress,
@@ -1051,8 +1119,8 @@ private fun RecentSearchEntityRow(
                     contentDescription = null,
                     modifier = Modifier
                         .size(52.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .thumbnailBorder(RoundedCornerShape(8.dp))
+                        .clip(SignalShapes.Thumb)
+                        .thumbnailBorder(SignalShapes.Thumb)
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 )
                 if (isCurrent && isPlaying) {
@@ -1116,12 +1184,12 @@ private fun BrowseRow(item: BrowseItem, onClick: () -> Unit, onLongPress: (() ->
             modifier = Modifier
                 .size(52.dp)
                 .clip(
-                    if (item.type == BrowseType.ARTIST) CircleShape
-                    else RoundedCornerShape(8.dp),
+                    if (item.type == BrowseType.ARTIST) SignalShapes.BarItem
+                    else SignalShapes.Thumb,
                 )
                 .thumbnailBorder(
-                    if (item.type == BrowseType.ARTIST) CircleShape
-                    else RoundedCornerShape(8.dp),
+                    if (item.type == BrowseType.ARTIST) SignalShapes.BarItem
+                    else SignalShapes.Thumb,
                 )
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         )

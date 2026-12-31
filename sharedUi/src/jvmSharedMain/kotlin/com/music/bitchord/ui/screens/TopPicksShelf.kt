@@ -1,5 +1,13 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.Icons
+import com.music.bitchord.ui.components.SignalPlayButton
+import com.music.bitchord.ui.components.signalArcs
+import com.music.bitchord.ui.theme.SignalShapes
 import com.music.bitchord.ui.graphics.rememberBrowseArtworkRequest
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -138,8 +146,8 @@ import kotlin.math.sin
  * card leaves composition.
  */
 
-private fun featuredHeight(width: Dp, limit: Dp): Dp = minOf(width * 1.18f, limit, 460.dp)
-private val TopPickShape = RoundedCornerShape(12.dp)
+private fun featuredHeight(width: Dp, limit: Dp): Dp = minOf(width * 0.70f, limit, 360.dp)
+private val TopPickShape = SignalShapes.Card
 
 private fun topPickWidth(available: Dp): Dp = (available - PAGE_GUTTER * 2 - 24.dp).coerceIn(1.dp, 540.dp)
 
@@ -414,137 +422,114 @@ private fun TopPickCard(
             TopPickKind.RELATED_SONG, TopPickKind.REDISCOVER_LIKED -> stringResource(Res.string.play)
             else -> null
         }
-        CardCaption(text, eyebrowColor, Modifier.align(Alignment.BottomStart), action, compact)
+        if (pick.kind == TopPickKind.CONTINUE_LISTENING) Box(Modifier.fillMaxSize().signalArcs())
+        CardCaption(
+            text = text,
+            eyebrowColor = eyebrowColor,
+            modifier = Modifier.align(Alignment.BottomStart),
+            action = action,
+            icon = when {
+                pick.kind == TopPickKind.CONTINUE_LISTENING && isPlaying -> Icons.Rounded.KeyboardArrowUp
+                pick.kind == TopPickKind.LATEST_RELEASE -> Icons.AutoMirrored.Rounded.ArrowForward
+                else -> Icons.Rounded.PlayArrow
+            },
+            onAction = { onClick(pick, text.title) },
+            compact = compact,
+        )
     }
 }
 
 @Composable
-private fun CardCaption(text: CardText, eyebrowColor: Color, modifier: Modifier, action: String?, compact: Boolean) {
-    Column(
+private fun CardCaption(
+    text: CardText,
+    eyebrowColor: Color,
+    modifier: Modifier,
+    /** What the button does, for a screen reader; null for a card without one. */
+    action: String?,
+    icon: ImageVector,
+    onAction: () -> Unit,
+    compact: Boolean,
+) {
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            .padding(start = 20.dp, end = 18.dp, bottom = 18.dp),
+        verticalAlignment = Alignment.Bottom,
     ) {
-        Text(
-            text = text.eyebrow,
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 16.sp),
-            color = eyebrowColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = text.title,
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontSize = 17.sp,
-                lineHeight = 21.sp,
-                fontWeight = FontWeight.SemiBold,
-            ),
-            color = Color.White,
-            maxLines = if (compact) 1 else 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (!compact && text.subtitle.isNotBlank()) {
+        Column(Modifier.weight(1f)) {
             Text(
-                text = text.subtitle,
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 16.sp),
-                color = Color.White.copy(alpha = 0.86f),
+                text = text.eyebrow.uppercase(),
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp, lineHeight = 15.sp),
+                color = eyebrowColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = text.title,
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 25.sp),
+                color = Color.White,
                 maxLines = if (compact) 1 else 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (!compact && text.subtitle.isNotBlank()) {
+                Text(
+                    text = text.subtitle,
+                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 18.sp),
+                    color = Color.White.copy(alpha = 0.86f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         if (action != null) {
-            Text(
-                text = action,
-                style = MaterialTheme.typography.labelMedium,
-                color = Color.White,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .padding(top = 8.dp)
-                    .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
-                    .padding(horizontal = 12.dp, vertical = 5.dp),
+            Spacer(Modifier.width(12.dp))
+            SignalPlayButton(
+                contentDescription = action,
+                onClick = onAction,
+                icon = icon,
+                size = if (compact) 44.dp else 52.dp,
+                shape = RoundedCornerShape(if (compact) 15.dp else 19.dp),
             )
         }
     }
 }
 
 /** The line above the title on a photo card: white, let through, as on Apple Music's phone app. */
-private val PhotoEyebrow = Color.White.copy(alpha = 0.62f)
+private val PhotoEyebrow = Color.White.copy(alpha = 0.82f)
 
 /**
- * A release's card, as Apple Music draws one: the cover whole, as a square at
- * the top, and under it the cover's lower edge running on out of focus,
- * behind the caption.
+ * A release's card: its cover filling the card, darkened toward the foot so the
+ * white caption reads on any sleeve.
  *
- * The blur is not a blur pass on screen: [rememberBlurredBackdrop] blurs a
- * small copy of the cover once, as it loads, and the image cache keeps the
- * result. A live blur — RenderEffect, Haze — would be re-run on every frame
- * the page draws, and this row's animated cards draw every frame.
- *
- * With a [motion] source, the release's motion cover plays over the square
- * once found, dissolving into the blur the same way the still does.
+ * With a [motion] source, the release's motion cover plays over the still once
+ * found.
  */
 @Composable
 private fun ReleaseArt(url: String?, modifier: Modifier, motion: CardMotionSource? = null) {
-    // How much of the still the clip has covered. Two faded layers stacked
-    // would leave the still showing through the clip's own fade, so the still
-    // steps out as the clip comes in.
-    var covered by remember { mutableFloatStateOf(0f) }
-    Box(modifier.background(Color.Black)) {
+    Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
         AsyncImage(
-            model = rememberBlurredBackdrop(url.croppedAt(BACKDROP_SOURCE_PX).whenArtworkReady()),
+            model = rememberBrowseArtworkRequest(url.croppedAt(HEADER_ART_PX).whenArtworkReady(), HEADER_ART_PX),
             contentDescription = null,
-            contentScale = ContentScale.FillBounds,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .fillMaxHeight(0.42f),
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
         )
-        // Toned down toward the caption, as Apple does, so the white text reads
-        // on any cover.
+        CardMotion(motion, Modifier.fillMaxSize())
         Box(
             Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0.6f to Color.Black.copy(alpha = 0.08f),
-                        1f to Color.Black.copy(alpha = 0.38f),
+                        0.15f to CardNight.copy(alpha = 0f),
+                        0.6f to CardNight.copy(alpha = 0.58f),
+                        1f to CardNight.copy(alpha = 0.92f),
                     ),
                 ),
         )
-        AsyncImage(
-            model = rememberBrowseArtworkRequest(url.croppedAt(HEADER_ART_PX).whenArtworkReady(), HEADER_ART_PX),
-            placeholder = ColorPainter(Color(0xFF17213C)),
-            error = ColorPainter(Color(0xFF17213C)),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1f)
-                // Faded out over its last stretch, so the cover runs into the
-                // blur under it instead of ending on a hard line. Offscreen so
-                // the mask cuts the cover alone; the cover never animates, so
-                // the layer is drawn once and reused while it scrolls.
-                .graphicsLayer {
-                    compositingStrategy = CompositingStrategy.Offscreen
-                    alpha = 1f - covered
-                }
-                .drawWithContent {
-                    drawContent()
-                    drawRect(
-                        Brush.verticalGradient(0.78f to Color.Black, 1f to Color.Transparent),
-                        blendMode = BlendMode.DstIn,
-                    )
-                },
-        )
-        CardMotion(
-            motion,
-            Modifier.fillMaxWidth().aspectRatio(1f),
-            bottomFade = 0.22f,
-            onCover = { covered = it },
-        )
     }
 }
+
+/** The dark theme's page colour, which a photo card's foot falls away to in either theme. */
+private val CardNight = Color(0xFF070A14)
 
 /**
  * Where a card's Apple Music clip comes from: [lookup], asked once per [key]
@@ -646,9 +631,6 @@ private const val CLIP_START_DELAY_MS = 400L
  * the player and back keeps the clip.
  */
 private const val CLIP_RELEASE_DELAY_MS = 1_000L
-
-/** The cover size the backdrop is cut from: it ends up 48px wide, so a small copy is plenty. */
-private const val BACKDROP_SOURCE_PX = 160
 
 // ---- Made for You stations ---------------------------------------------------
 
@@ -1673,8 +1655,8 @@ private fun MoodTile(mood: TopPickMood, onClick: (TopPickMood, String) -> Unit, 
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(12.dp))
-                .thumbnailBorder(RoundedCornerShape(12.dp)),
+                .clip(SignalShapes.Tile)
+                .thumbnailBorder(SignalShapes.Tile),
         ) {
             // Still. A shelf of tiles each breathing on its own loop kept the
             // page under the glass bars redrawing — and the bars' blur with

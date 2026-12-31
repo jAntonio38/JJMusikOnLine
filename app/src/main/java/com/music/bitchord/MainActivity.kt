@@ -534,6 +534,8 @@ private fun BitChordApp(
                     currentPull = chrome.currentPull,
                     updateNotice = updateNotice,
                     songSort = chrome.songSort,
+                    player = player,
+                    playPauseBusy = playPauseBusy,
                 )
 
                 AppBottomChromeBars(

@@ -1,5 +1,14 @@
 package com.music.bitchord.ui.app
 
+import androidx.compose.runtime.produceState
+import androidx.core.content.ContextCompat
+import android.content.IntentFilter
+import android.content.Context
+import android.content.BroadcastReceiver
+import android.os.PowerManager
+import com.music.bitchord.ui.screens.SettingsCategory
+import com.music.bitchord.ui.components.SignalWordmark
+import com.music.bitchord.ui.components.SignalState
 import android.content.Intent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -140,6 +149,8 @@ internal fun BoxScope.AppTopChromeBar(
     currentPull: PullToRefreshState?,
     updateNotice: AppUpdateChecker.UpdateInfo?,
     songSort: SongSort,
+    player: PlayerReads,
+    playPauseBusy: Boolean,
 ) {
     val artistListState = detail
         ?.takeIf { isDetailVisible && (it.type == BrowseType.ARTIST || isLocalArtistDetail) }
@@ -148,8 +159,11 @@ internal fun BoxScope.AppTopChromeBar(
     val headerListState = artistListState ?: shell.homeListState.takeIf { homeHeadingVisible }
     val fadeStart = if (artistListState != null) TOP_FADE_START else 0f
     val fadeRamp = if (artistListState != null) TOP_FADE_RAMP else 1f
-    val topFadeAlpha by remember(headerListState, fadeStart, fadeRamp) {
+    val onSearchTab = route == null && detail == null && selectedMoodGenre == null && shell.selectedTab == TAB_SEARCH
+    val topFadeAlpha by remember(headerListState, fadeStart, fadeRamp, onSearchTab) {
         derivedStateOf {
+            // Search's list starts below its own field, so nothing passes under the bar there.
+            if (onSearchTab) return@derivedStateOf 0f
             val list = headerListState ?: return@derivedStateOf 1f
             if (list.firstVisibleItemIndex > 0) return@derivedStateOf 1f
             val header = list.layoutInfo.visibleItemsInfo
@@ -218,11 +232,17 @@ internal fun BoxScope.AppTopChromeBar(
                 selectedMoodGenre == null && shell.selectedTab == TAB_HOME
             ) {
                 {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_logo_color),
-                        contentDescription = "JJMusikOn",
-                        tint = androidx.compose.ui.graphics.Color.Unspecified,
-                        modifier = Modifier.size(36.dp),
+                    HomeWordmark(
+                        signal = when {
+                            player.song == null -> SignalState.IDLE
+                            playPauseBusy -> SignalState.SEARCHING
+                            player.isPlaying -> SignalState.PLAYING
+                            else -> SignalState.IDLE
+                        },
+                        covered = shell.showNowPlaying,
+                        onClick = {
+                            viewModel.navigator.push(AppRoute.SettingsSection(SettingsCategory.CREDITS))
+                        },
                     )
                 }
             } else null,
@@ -253,6 +273,46 @@ internal fun BoxScope.AppTopChromeBar(
         )
     }
 }
+
+/** Home's logo, still whenever nobody would see it move or the phone asks for less. */
+@Composable
+private fun HomeWordmark(signal: SignalState, covered: Boolean, onClick: () -> Unit) {
+    val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val saving = rememberPowerSaveMode()
+    SignalWordmark(
+        name = stringResource(R.string.app_name).removeSuffix(" Preview"),
+        state = signal,
+        animate = !reduceAnimation && !saving && !covered,
+        onClick = onClick,
+    )
+}
+
+/** Battery saver, followed as it is switched on and off. */
+@Composable
+private fun rememberPowerSaveMode(): Boolean {
+    val context = LocalContext.current
+    val saving by produceState(initialValue = false, context) {
+        val power = context.getSystemService(PowerManager::class.java)
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(received: Context, intent: Intent) {
+                value = power?.isPowerSaveMode == true
+            }
+        }
+        ContextCompat.registerReceiver(
+            context,
+            receiver,
+            IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        value = power?.isPowerSaveMode == true
+        awaitDispose { context.unregisterReceiver(receiver) }
+    }
+    return saving
+}
+
+/** How far through the track the playhead is, 0 to 1. Read at draw: the playhead moves constantly. */
+private fun PlayerReads.playedFraction(): Float =
+    if (durationMs > 0L) (position.positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
 
 @Composable
 private fun resolveTopBarTitle(
@@ -849,6 +909,7 @@ internal fun BoxScope.AppBottomChromeBars(
                                 onBlockedControl = actions::showHostOnlyNotice,
                                 dock = activeDock,
                                 pull = shell.playerSheetMotion.takeIf { !reducePlayerMotion },
+                                progress = player::playedFraction,
                                 modifier = Modifier
                                     .weight(if (tabs.size >= 5) 0.82f else 0.92f)
                                     .windowInsetsPadding(floatingBarInsets)
@@ -873,6 +934,7 @@ internal fun BoxScope.AppBottomChromeBars(
                             onBlockedControl = actions::showHostOnlyNotice,
                             dock = activeDock,
                             pull = shell.playerSheetMotion.takeIf { !reducePlayerMotion },
+                            progress = player::playedFraction,
                             modifier = Modifier.fillMaxWidth(),
                             autoMixArtwork = miniArtwork,
                         )

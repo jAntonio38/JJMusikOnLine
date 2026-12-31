@@ -25,10 +25,6 @@ import com.music.bitchord.data.settings.AppFont
 // spots (Replay's rank badge) that want that specific red regardless of theme.
 val AccentRed = Color(0xFFFA2D48)
 
-/** The signal gradient's two ends: cyan where it starts, violet where it lands. */
-val SignalCyan = Color(0xFF2EE6F0)
-val SignalViolet = Color(0xFF7C5CFF)
-
 /** The dark theme's page, a blue-black night. Also the window background in colors.xml. */
 private val Night = Color(0xFF070A14)
 

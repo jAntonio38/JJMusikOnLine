@@ -1,5 +1,14 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.ui.unit.sp
+import org.jetbrains.compose.resources.StringResource
+import java.time.LocalTime
+import androidx.compose.runtime.produceState
+import com.music.bitchord.ui.components.SignalChipRow
+import com.music.bitchord.ui.components.SignalChip
+import com.music.bitchord.ui.components.isOnDevice
+import com.music.bitchord.ui.components.OriginTag
+import com.music.bitchord.ui.theme.SignalShapes
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import coil3.compose.LocalPlatformContext
@@ -179,6 +188,8 @@ fun HomeScreen(
     /** Compact Radio shortcut row directly below Explore (null hides it). */
     radioTitle: String = "",
     onRadioClick: (() -> Unit)? = null,
+    /** The chip that opens the music on this phone (null hides it). */
+    onDeviceMusicClick: (() -> Unit)? = null,
     /** Whether the Top Picks and mood artwork may animate — see [LocalArtworkMotion]. */
     artworkMotion: Boolean = true,
     homeSections: Map<String, Boolean> = emptyMap(),
@@ -320,7 +331,19 @@ fun HomeScreen(
             if (title != null) {
                 // Reserve the feed's original breathing room while the wordmark
                 // lives in the top bar beside the account avatar.
-                item(key = "home-header-space") { Spacer(Modifier.height(72.dp)) }
+                item(key = "home-header-space") {
+                    HomeGreeting(Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 38.dp, bottom = 12.dp))
+                }
+                item(key = "home-chips") {
+                    HomeChips(
+                        exploreTitle = exploreTitle,
+                        onExploreClick = onExploreClick?.takeIf { HomeSections.visible(HomeSections.EXPLORE, homeSections) },
+                        radioTitle = radioTitle,
+                        onRadioClick = onRadioClick?.takeIf { HomeSections.visible(HomeSections.RADIO, homeSections) },
+                        onMoodClick = onMoodClick,
+                        onDeviceMusicClick = onDeviceMusicClick,
+                    )
+                }
                 if (replayYear != null) {
                     item(key = "home-replay-year") {
                         Row(
@@ -381,9 +404,14 @@ fun HomeScreen(
                         onMoodClick = onMoodClick,
                         onMoodsShowAll = onMoodsShowAll,
                         exploreTitle = exploreTitle,
-                        onExploreClick = onExploreClick?.takeIf { HomeSections.visible(HomeSections.EXPLORE, homeSections) },
+                        // With a heading the chips under it carry both.
+                        onExploreClick = onExploreClick?.takeIf {
+                            title == null && HomeSections.visible(HomeSections.EXPLORE, homeSections)
+                        },
                         radioTitle = radioTitle,
-                        onRadioClick = onRadioClick?.takeIf { HomeSections.visible(HomeSections.RADIO, homeSections) },
+                        onRadioClick = onRadioClick?.takeIf {
+                            title == null && HomeSections.visible(HomeSections.RADIO, homeSections)
+                        },
                         onItemClick = onItemClick,
                         onItemLongPress = onItemLongPress,
                         currentSong = currentSong,
@@ -419,6 +447,58 @@ fun HomeScreen(
             }
         }
     }
+}
+
+/** Good morning, afternoon or evening by the phone's own clock, kept right while the page is open. */
+@Composable
+private fun HomeGreeting(modifier: Modifier = Modifier) {
+    val hour by produceState(LocalTime.now().hour) {
+        while (true) {
+            value = LocalTime.now().hour
+            delay(60_000)
+        }
+    }
+    Text(
+        text = stringResource(greetingFor(hour)),
+        style = MaterialTheme.typography.headlineLarge,
+        color = MaterialTheme.colorScheme.onBackground,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
+}
+
+internal fun greetingFor(hour: Int): StringResource = when (hour) {
+    in 5..11 -> Res.string.greeting_morning
+    in 12..18 -> Res.string.greeting_afternoon
+    else -> Res.string.greeting_evening
+}
+
+/** The way from Home to everything beside it. The first chip is this page; the ones that play are marked. */
+@Composable
+private fun HomeChips(
+    exploreTitle: String,
+    onExploreClick: (() -> Unit)?,
+    radioTitle: String,
+    onRadioClick: (() -> Unit)?,
+    onMoodClick: ((TopPickMood, String) -> Unit)?,
+    onDeviceMusicClick: (() -> Unit)?,
+) {
+    val chips = buildList {
+        add(SignalChip(stringResource(Res.string.chip_for_you), selected = true) {})
+        if (onExploreClick != null && exploreTitle.isNotBlank()) add(SignalChip(exploreTitle, onClick = onExploreClick))
+        if (onDeviceMusicClick != null) {
+            add(SignalChip(stringResource(Res.string.chip_my_phone), onClick = onDeviceMusicClick))
+        }
+        if (onRadioClick != null && radioTitle.isNotBlank()) add(SignalChip(radioTitle, onClick = onRadioClick))
+        if (onMoodClick != null) {
+            for (mood in listOf(TopPickMood.RELAX, TopPickMood.PARTY)) {
+                val name = stringResource(mood.titleRes())
+                add(SignalChip(name, plays = true) { onMoodClick(mood, name) })
+            }
+        }
+    }
+    SignalChipRow(chips, Modifier.padding(bottom = 14.dp))
 }
 
 /** Recents mirrors the artist page's top-tracks pager; other shelves use square cards. */
@@ -645,7 +725,7 @@ private fun RecentSectionHeader(title: String, subtitle: String) {
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp),
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -679,6 +759,7 @@ private fun RecentTrackRow(
         isCurrent = isCurrent,
         isPlaying = isPlaying,
         isVideo = item.isVideo,
+        videoId = item.videoId,
     )
 }
 
@@ -698,6 +779,8 @@ fun CompactTrackRow(
     isPlaying: Boolean = false,
     /** A music video: its thumbnail at 16:9 rather than squared off. */
     isVideo: Boolean = false,
+    /** Set to mark the row as online or on this phone; see [OriginTag]. */
+    videoId: String? = null,
 ) {
     Row(
         modifier = Modifier
@@ -707,15 +790,15 @@ fun CompactTrackRow(
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.trackArtSize(48.dp, isVideo)) {
+        Box(Modifier.trackArtSize(50.dp, isVideo)) {
             AsyncImage(
                 model = rememberBrowseArtworkRequest(thumbnailUrl.artworkAt(ROW_ART_PX), ROW_ART_PX),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(RoundedCornerShape(7.dp))
-                    .thumbnailBorder(RoundedCornerShape(7.dp))
+                    .clip(SignalShapes.Thumb)
+                    .thumbnailBorder(SignalShapes.Thumb)
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             )
             if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
@@ -729,13 +812,19 @@ fun CompactTrackRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (videoId != null) {
+                    OriginTag(isOnDevice(videoId))
+                    Spacer(Modifier.width(7.dp))
+                }
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         if (onLongPress != null) {
             RowMoreButton(onClick = onLongPress)
@@ -804,7 +893,7 @@ internal fun SectionHeader(title: String, subtitle: String = "", onShowAll: (() 
         Column(Modifier.weight(1f)) {
             Text(
                 text = displayTitle,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp),
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -1085,8 +1174,8 @@ fun VideoShelfCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(VIDEO_ASPECT)
-                .clip(RoundedCornerShape(12.dp))
-                .thumbnailBorder(RoundedCornerShape(12.dp))
+                .clip(SignalShapes.Tile)
+                .thumbnailBorder(SignalShapes.Tile)
                 .background(placeholderColor),
         ) {
             AsyncImage(
@@ -1149,7 +1238,7 @@ internal fun NewShelfCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(SignalShapes.Tile)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
@@ -1201,7 +1290,7 @@ private fun ServiceCard(colors: List<Color>, trackKey: String, icon: ImageVector
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(12.dp)),
+            .clip(SignalShapes.Tile),
         contentAlignment = Alignment.Center,
     ) {
         MeshGradientBackground(
@@ -1243,7 +1332,7 @@ internal fun ShelfCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
-                        .clip(RoundedCornerShape(12.dp)),
+                        .clip(SignalShapes.Tile),
                     contentAlignment = Alignment.Center,
                 ) {
                     MeshGradientBackground(
@@ -1290,8 +1379,8 @@ internal fun ShelfCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .thumbnailBorder(RoundedCornerShape(12.dp))
+                        .clip(SignalShapes.Tile)
+                        .thumbnailBorder(SignalShapes.Tile)
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                     contentAlignment = Alignment.Center,
                 ) {

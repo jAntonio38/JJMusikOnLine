@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.app
 
+import androidx.compose.ui.graphics.luminance
+import com.music.bitchord.ui.theme.signalGlow
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
@@ -1164,6 +1166,7 @@ private fun HomeTabContent(
             navigator.push(AppRoute.Radio)
             viewModel.onMixesShown()
         },
+        onDeviceMusicClick = { actions.openLocalMusic() },
         artworkMotion = artworkMotion,
         replayYear = replayYearBadge,
         onTopPickLongPress = { pick ->
@@ -1244,29 +1247,6 @@ private fun SearchTabContent(
                 ),
             )
             actions.playRadio(song, QueueSource(searchLabel, PlaybackSourceType.SEARCH))
-        },
-        onTopResultPlaylist = { song ->
-            viewModel.recordEntity(
-                SearchHistoryEntity(
-                    id = song.videoId,
-                    title = song.title,
-                    subtitle = song.artist.ifEmpty { "" },
-                    artworkUrl = song.thumbnailUrl,
-                    entityType = EntityType.TRACK,
-                    isVideo = song.isVideo,
-                ),
-            )
-            when (song.resolveMutationTarget(signedIn = signedIn, localOnlyMode = localOnly)) {
-                TrackMutationTarget.OFFLINE -> shell.offlinePlaylistTarget = listOf(song)
-                TrackMutationTarget.YOUTUBE -> {
-                    viewModel.loadPlaylists()
-                    shell.playlistTarget = song
-                }
-                TrackMutationTarget.NONE -> if (!signedIn && !localOnly) {
-                    Toast.makeText(context, R.string.sign_in_youtube_music, Toast.LENGTH_SHORT).show()
-                    shell.webSession = WebSessionMode.SIGN_IN
-                }
-            }
         },
         onBrowseClick = { item ->
             viewModel.recordEntity(
@@ -1351,6 +1331,7 @@ private fun SearchTabContent(
                 )
             }
         },
+        onMoodClick = if (localOnly) null else actions::playMood,
         searchElsewhere = searchElsewhere(localOnly, searchSource, actions::onSearchSourceChange),
         searchingLibrary = localOnly || searchSource == SearchSource.LIBRARY,
         libraryResults = libraryResults,
@@ -1956,6 +1937,10 @@ internal fun PageDestinationSlot(
                 Modifier
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.background)
+                    .then(
+                        if (destination.index == TAB_LOCAL) Modifier
+                        else Modifier.signalGlow(light = MaterialTheme.colorScheme.background.luminance() > 0.5f),
+                    )
                     .then(
                         if (managesOwnHorizontalInsets) Modifier
                         else Modifier.windowInsetsPadding(horizontalSafeInsets),
