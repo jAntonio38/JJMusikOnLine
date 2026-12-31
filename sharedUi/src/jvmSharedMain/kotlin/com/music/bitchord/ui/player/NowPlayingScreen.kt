@@ -146,6 +146,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -326,6 +327,21 @@ internal fun computeHeroFadeFraction(
 }
 
 /** How far the sleeve shrinks back while paused: the Apple Music touch. */
+/**
+ * The Default layout's words and glyphs: the theme's own near-white, whatever the sleeve.
+ * The cover still colours the page behind them; ink taken from it as well could come out
+ * dark on dark. The other layouts are drawn around the sleeve's ink and keep it.
+ */
+private fun playerInk(plain: Boolean, layout: NowPlayingLayout, artwork: Color): Color = when {
+    plain -> Color.White
+    layout == NowPlayingLayout.DEFAULT -> Color(0xFFEAF2FF)
+    else -> artwork
+}
+
+/** The sleeve's corner at the width it is drawn: generous as a card, in proportion as a thumbnail. */
+internal fun cardCorner(widthPx: Float, density: Density): Dp =
+    with(density) { (widthPx * 0.13f).toDp() }.coerceIn(0.dp, 46.dp)
+
 private const val PAUSED_ART_SCALE = 0.86f
 
 /**
@@ -1216,89 +1232,94 @@ fun NowPlayingScreen(
     previewSeekbarStyle: SeekbarStyle? = null,
     wantsPlayback: Boolean = isPlaying,
 ) {
-    NowPlayingScreenBody(
-        NowPlayingArgs(
-            song = song,
-            playedBy = playedBy,
-            isPlaying = isPlaying,
-            isLoading = isLoading,
-            position = position,
-            durationMs = durationMs,
-            audioVersionSwitching = audioVersionSwitching,
-            qualityUpgraded = qualityUpgraded,
-            queue = queue,
-            queueIndex = queueIndex,
-            hasPrevious = hasPrevious,
-            hasNext = hasNext,
-            repeatMode = repeatMode,
-            shuffleEnabled = shuffleEnabled,
-            autoplayEnabled = autoplayEnabled,
-            autoplayMode = autoplayMode,
-            onAutoplayModeChange = onAutoplayModeChange,
-            signedIn = signedIn,
-            accountName = accountName,
-            likeStatus = likeStatus,
-            canLike = canLike,
-            onToggleLike = onToggleLike,
-            onPlayPause = onPlayPause,
-            onNext = onNext,
-            onPrevious = onPrevious,
-            onSwipePrevious = onSwipePrevious,
-            previousRestarts = previousRestarts,
-            currentPlaybackSong = currentPlaybackSong,
-            onBlockedControl = onBlockedControl,
-            onSeek = onSeek,
-            onSeekFraction = onSeekFraction,
-            onToggleShuffle = onToggleShuffle,
-            onCycleRepeat = onCycleRepeat,
-            onToggleAutoplay = onToggleAutoplay,
-            onJumpTo = onJumpTo,
-            onRemoveFromQueue = onRemoveFromQueue,
-            onMoveInQueue = onMoveInQueue,
-            onQueueDragActiveChange = onQueueDragActiveChange,
-            onClearQueue = onClearQueue,
-            onClearAppendQueue = onClearAppendQueue,
-            onQueueSongMenu = onQueueSongMenu,
-            onQueueSwipeToQueue = onQueueSwipeToQueue,
-            queueUndoNotice = queueUndoNotice,
-            onQueueBulkAction = onQueueBulkAction,
-            onQueueRemoveEntries = onQueueRemoveEntries,
-            onQueueAddAllToPlaylist = onQueueAddAllToPlaylist,
-            queueSelectTarget = queueSelectTarget,
-            onConsumeQueueSelect = onConsumeQueueSelect,
-            onOpenMenu = onOpenMenu,
-            onOpenAlbum = onOpenAlbum,
-            onOpenArtist = onOpenArtist,
-            onOpenPlaybackSource = onOpenPlaybackSource,
-            onListenTogether = onListenTogether,
-            lyrics = lyrics,
-            lyricsSource = lyricsSource,
-            lyricsProviderStates = lyricsProviderStates,
-            onSelectLyricsProvider = onSelectLyricsProvider,
-            lyricsUnavailable = lyricsUnavailable,
-            lyricsOffsetOpen = lyricsOffsetOpen,
-            onDismissLyricsOffset = onDismissLyricsOffset,
-            windowWidth = windowWidth,
-            windowHeight = windowHeight,
-            menuOpen = menuOpen,
-            onLiveCanvasChanged = onLiveCanvasChanged,
-            modifier = modifier,
-            companionVideoId = companionVideoId,
-            layout = layout,
-            onOpenLayoutPicker = onOpenLayoutPicker,
-            onToggleRotate = onToggleRotate,
-            fullVideoMode = fullVideoMode,
-            fullVideoSearching = fullVideoSearching,
-            onExitVideoMode = onExitVideoMode,
-            layoutPreview = layoutPreview,
-            previewHideVolume = previewHideVolume,
-            previewFullBleedArtwork = previewFullBleedArtwork,
-            previewNativeAspectArtwork = previewNativeAspectArtwork,
-            previewPlayerTheme = previewPlayerTheme,
-            previewSeekbarStyle = previewSeekbarStyle,
-            wantsPlayback = wantsPlayback,
-        ),
-    )
+    val modes = remember(isPlaying, shuffleEnabled, repeatMode, onToggleShuffle, onCycleRepeat) {
+        PlayerModes(isPlaying, shuffleEnabled, repeatMode, onToggleShuffle, onCycleRepeat)
+    }
+    CompositionLocalProvider(LocalPlayerModes provides modes, LocalPlayerSong provides song) {
+        NowPlayingScreenBody(
+            NowPlayingArgs(
+                song = song,
+                playedBy = playedBy,
+                isPlaying = isPlaying,
+                isLoading = isLoading,
+                position = position,
+                durationMs = durationMs,
+                audioVersionSwitching = audioVersionSwitching,
+                qualityUpgraded = qualityUpgraded,
+                queue = queue,
+                queueIndex = queueIndex,
+                hasPrevious = hasPrevious,
+                hasNext = hasNext,
+                repeatMode = repeatMode,
+                shuffleEnabled = shuffleEnabled,
+                autoplayEnabled = autoplayEnabled,
+                autoplayMode = autoplayMode,
+                onAutoplayModeChange = onAutoplayModeChange,
+                signedIn = signedIn,
+                accountName = accountName,
+                likeStatus = likeStatus,
+                canLike = canLike,
+                onToggleLike = onToggleLike,
+                onPlayPause = onPlayPause,
+                onNext = onNext,
+                onPrevious = onPrevious,
+                onSwipePrevious = onSwipePrevious,
+                previousRestarts = previousRestarts,
+                currentPlaybackSong = currentPlaybackSong,
+                onBlockedControl = onBlockedControl,
+                onSeek = onSeek,
+                onSeekFraction = onSeekFraction,
+                onToggleShuffle = onToggleShuffle,
+                onCycleRepeat = onCycleRepeat,
+                onToggleAutoplay = onToggleAutoplay,
+                onJumpTo = onJumpTo,
+                onRemoveFromQueue = onRemoveFromQueue,
+                onMoveInQueue = onMoveInQueue,
+                onQueueDragActiveChange = onQueueDragActiveChange,
+                onClearQueue = onClearQueue,
+                onClearAppendQueue = onClearAppendQueue,
+                onQueueSongMenu = onQueueSongMenu,
+                onQueueSwipeToQueue = onQueueSwipeToQueue,
+                queueUndoNotice = queueUndoNotice,
+                onQueueBulkAction = onQueueBulkAction,
+                onQueueRemoveEntries = onQueueRemoveEntries,
+                onQueueAddAllToPlaylist = onQueueAddAllToPlaylist,
+                queueSelectTarget = queueSelectTarget,
+                onConsumeQueueSelect = onConsumeQueueSelect,
+                onOpenMenu = onOpenMenu,
+                onOpenAlbum = onOpenAlbum,
+                onOpenArtist = onOpenArtist,
+                onOpenPlaybackSource = onOpenPlaybackSource,
+                onListenTogether = onListenTogether,
+                lyrics = lyrics,
+                lyricsSource = lyricsSource,
+                lyricsProviderStates = lyricsProviderStates,
+                onSelectLyricsProvider = onSelectLyricsProvider,
+                lyricsUnavailable = lyricsUnavailable,
+                lyricsOffsetOpen = lyricsOffsetOpen,
+                onDismissLyricsOffset = onDismissLyricsOffset,
+                windowWidth = windowWidth,
+                windowHeight = windowHeight,
+                menuOpen = menuOpen,
+                onLiveCanvasChanged = onLiveCanvasChanged,
+                modifier = modifier,
+                companionVideoId = companionVideoId,
+                layout = layout,
+                onOpenLayoutPicker = onOpenLayoutPicker,
+                onToggleRotate = onToggleRotate,
+                fullVideoMode = fullVideoMode,
+                fullVideoSearching = fullVideoSearching,
+                onExitVideoMode = onExitVideoMode,
+                layoutPreview = layoutPreview,
+                previewHideVolume = previewHideVolume,
+                previewFullBleedArtwork = previewFullBleedArtwork,
+                previewNativeAspectArtwork = previewNativeAspectArtwork,
+                previewPlayerTheme = previewPlayerTheme,
+                previewSeekbarStyle = previewSeekbarStyle,
+                wantsPlayback = wantsPlayback,
+            ),
+        )
+    }
 }
 
 private class NowPlayingArgs(
@@ -2704,7 +2725,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
             compactToFit = compactToFit,
         )
         if (!(sideways && !fullscreenInPlace)) {
-            Spacer(Modifier.height(if (compactPortrait) 8.dp else 18.dp))
+            Spacer(Modifier.height(if (compactPortrait) 6.dp else 10.dp))
             Box(
                 modifier = Modifier.fillMaxWidth().height(20.dp),
                 contentAlignment = Alignment.TopCenter,
@@ -3063,7 +3084,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
     val frostOff by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val frost = if (frostOff) null else PlayerPlatform.host.rememberPlayerFrost()
     val plainInk = disableBlendEffects
-    CompositionLocalProvider(LocalPlayerAccent provides if (plainInk) Color.White else trackAccent) {
+    CompositionLocalProvider(LocalPlayerAccent provides playerInk(plainInk, layout, trackAccent)) {
     FrostedPlayerFrame(
         modifier = modifier,
         // Off where a music video is the backdrop: it can go bright under the
@@ -4549,7 +4570,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                         // it docks.
                         fun sleeveShown(): Float = bannerShown() * dockT()
                         fun sleeveCorner(): Dp {
-                            val corner = 8.dp * (1f - sleeveShown())
+                            val corner = cardCorner(dockFrame.sleeve.width, density) * (1f - sleeveShown())
                             val t = dockT()
                             return if (dock == null || t >= 1f) corner else lerp(dock.miniArtCorner(), corner, t)
                         }
@@ -5740,7 +5761,7 @@ private fun DefaultDeckCreditsRow(
                         text = song.title,
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
+                            fontSize = 22.sp,
                             shadow = Shadow(Color.Black.copy(alpha = 0.35f), Offset(0f, 1f), 4f),
                         ),
                         color = LocalPlayerAccent.current,
@@ -5758,9 +5779,9 @@ private fun DefaultDeckCreditsRow(
                         credits = remember(song.artist, song.artists, song.artistId) {
                             artistCredits(song.artist, song.artists, song.artistId)
                         },
-                        style = MaterialTheme.typography.titleLarge.copy(
+                        style = MaterialTheme.typography.bodyLarge.copy(
                             fontWeight = FontWeight.W500,
-                            fontSize = 20.sp,
+                            fontSize = 16.sp,
                             shadow = Shadow(Color.Black.copy(alpha = 0.35f), Offset(0f, 1f), 4f),
                         ),
                         color = artistColor,

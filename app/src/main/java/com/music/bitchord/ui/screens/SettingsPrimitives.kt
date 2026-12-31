@@ -589,6 +589,7 @@ internal fun SeekbarStyle.localizedLabel(): String = stringResource(
         SeekbarStyle.CAPSULE -> R.string.seekbar_style_capsule
         SeekbarStyle.BOLD -> R.string.seekbar_style_bold
         SeekbarStyle.CLASSIC -> R.string.seekbar_style_classic
+        SeekbarStyle.WAVE -> R.string.seekbar_style_wave
     },
 )
 

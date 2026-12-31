@@ -2292,4 +2292,5 @@
     <string name="seekbar_style_capsule">แคปซูล</string>
     <string name="seekbar_style_bold">หนา</string>
     <string name="seekbar_style_classic">คลาสสิก</string>
+    <string name="seekbar_style_wave">Wave</string>
 </resources>

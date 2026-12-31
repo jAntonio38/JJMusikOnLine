@@ -2324,4 +2324,5 @@
     <string name="seekbar_style_capsule">קפסולה</string>
     <string name="seekbar_style_bold">מודגש</string>
     <string name="seekbar_style_classic">קלאסי</string>
+    <string name="seekbar_style_wave">Wave</string>
 </resources>

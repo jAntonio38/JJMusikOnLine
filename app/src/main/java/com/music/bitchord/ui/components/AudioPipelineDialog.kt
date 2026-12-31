@@ -1,9 +1,16 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.lerp
+import com.music.bitchord.ui.theme.SignalShapes
+import com.music.bitchord.ui.theme.SignalViolet
+import com.music.bitchord.ui.theme.SignalCyan
+import com.music.bitchord.ui.theme.SignalBrush
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.geometry.Size
 import com.music.bitchord.playback.AudioRouting
 import com.music.bitchord.playback.audio.LosslessOutput
@@ -68,11 +75,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -809,7 +813,7 @@ fun AudioPipelineDialog(
             PipelineSection(
                 stageIndex = 2,
                 icon = Icons.Rounded.Tune,
-                title = if (dsdDecimated) "DSD to PCM" else stringResource(R.string.pipeline_resampler),
+                title = if (dsdDecimated) audioText("DSD to PCM") else stringResource(R.string.pipeline_resampler),
                 columnCoordinates = columnCoordinates,
                 stageActivationProvider = stageActivation,
                 onStageIconPositioned = onStageIconPositioned,
@@ -1082,7 +1086,7 @@ fun AudioPipelineDialog(
                             )
                         }
                     }
-                    if (changes.isNotEmpty()) PipelineRow("Changes", changes.joinToString(" · "))
+                    if (changes.isNotEmpty()) PipelineRow("Changes", changes.map { audioText(it) }.joinToString(" · "))
                 } else if (!bitPerfect.active && audioTrackEncoding != null && audioTrackRate != null) {
                     PipelineRow("AudioTrack", audioTrackText)
                 }
@@ -1160,13 +1164,17 @@ private fun DrawScope.drawSignalFlow(
     // 1. Static Node-to-Node Signal Bus Segments (~2.dp, butt caps at node rims)
     val busAlpha = if (currentFlowAlpha > 0f) 0.22f + 0.06f * currentFlowAlpha else 0.18f
     val busStroke = 2.dp.toPx()
+    // The chain runs from the app's cyan at the source to its violet at the output.
+    val signal = Brush.verticalGradient(listOf(SignalCyan, SignalViolet), startY = y0, endY = y4)
+    fun signalAt(y: Float): Color = lerp(SignalCyan, SignalViolet, ((y - y0) / totalHeight).coerceIn(0f, 1f))
 
     for (i in 0 until stagePoints.size - 1) {
         val yStart = stagePoints[i].y + nodeRadius
         val yEnd = stagePoints[i + 1].y - nodeRadius
         if (yEnd > yStart) {
             drawLine(
-                color = Color.White.copy(alpha = busAlpha),
+                brush = signal,
+                alpha = busAlpha * 2.2f,
                 start = Offset(xCenter, yStart),
                 end = Offset(xCenter, yEnd),
                 strokeWidth = busStroke,
@@ -1176,7 +1184,8 @@ private fun DrawScope.drawSignalFlow(
             // Subtle ambient under-glow along the bus when powered
             if (currentFlowAlpha > 0f) {
                 drawLine(
-                    color = Color.White.copy(alpha = 0.05f * currentFlowAlpha),
+                    brush = signal,
+                    alpha = 0.14f * currentFlowAlpha,
                     start = Offset(xCenter, yStart),
                     end = Offset(xCenter, yEnd),
                     strokeWidth = 4.5.dp.toPx(),
@@ -1197,6 +1206,7 @@ private fun DrawScope.drawSignalFlow(
         if (pulseVisibility > 0.01f) {
             val s = (currentProgress / 0.85f).coerceIn(0f, 1f)
             val yPulse = y0 + s * totalHeight
+            val pulseColor = lerp(signalAt(yPulse), Color.White, 0.35f)
 
             val tailLength = 38.dp.toPx()
             val leadLength = 8.dp.toPx()
@@ -1214,8 +1224,8 @@ private fun DrawScope.drawSignalFlow(
                     val haloBrush = Brush.verticalGradient(
                         colorStops = arrayOf(
                             0.0f to Color.Transparent,
-                            0.60f to Color.White.copy(alpha = 0.14f * pulseVisibility),
-                            0.88f to Color.White.copy(alpha = 0.28f * pulseVisibility),
+                            0.60f to pulseColor.copy(alpha = 0.14f * pulseVisibility),
+                            0.88f to pulseColor.copy(alpha = 0.28f * pulseVisibility),
                             1.0f to Color.Transparent,
                         ),
                         startY = yPulse - tailLength,
@@ -1233,8 +1243,8 @@ private fun DrawScope.drawSignalFlow(
                     val coreBrush = Brush.verticalGradient(
                         colorStops = arrayOf(
                             0.0f to Color.Transparent,
-                            0.50f to Color.White.copy(alpha = 0.45f * pulseVisibility),
-                            0.86f to Color.White.copy(alpha = 0.98f * pulseVisibility),
+                            0.50f to pulseColor.copy(alpha = 0.45f * pulseVisibility),
+                            0.86f to pulseColor.copy(alpha = 0.98f * pulseVisibility),
                             1.0f to Color.Transparent,
                         ),
                         startY = yPulse - tailLength,
@@ -1254,7 +1264,7 @@ private fun DrawScope.drawSignalFlow(
                         drawCircle(
                             brush = Brush.radialGradient(
                                 colors = listOf(
-                                    Color.White.copy(alpha = 0.35f * pulseVisibility),
+                                    pulseColor.copy(alpha = 0.35f * pulseVisibility),
                                     Color.Transparent,
                                 ),
                                 center = headCenter,
@@ -1264,7 +1274,7 @@ private fun DrawScope.drawSignalFlow(
                             center = headCenter,
                         )
                         drawCircle(
-                            color = Color.White.copy(alpha = 0.98f * pulseVisibility),
+                            color = pulseColor.copy(alpha = 0.98f * pulseVisibility),
                             radius = 1.75.dp.toPx(),
                             center = headCenter,
                         )
@@ -1277,22 +1287,30 @@ private fun DrawScope.drawSignalFlow(
     // 3. Precision Node Anchors & White Outline Glow at Each Stage
     for (i in stagePoints.indices) {
         val stageCenter = Offset(xCenter, stagePoints[i].y)
+        val tone = signalAt(stagePoints[i].y)
+        // A rounded square, [grow] wider on every side than the node itself.
+        fun plate(color: Color, grow: Float = 0f, stroke: Float? = null) {
+            val half = nodeRadius + grow
+            drawRoundRect(
+                color = color,
+                topLeft = stageCenter - Offset(half, half),
+                size = Size(half * 2, half * 2),
+                cornerRadius = CornerRadius(half * 0.66f),
+                style = stroke?.let { Stroke(width = it) } ?: Fill,
+            )
+        }
         val act = calculateStageActivation(i, currentProgress, currentFlowAlpha, stageCenters, interactionRadiusPx)
 
         // A. Dark Backing Base (Seamless with card, guarantees zero bleed into icon interior)
-        drawCircle(
-            color = Color(0xFF131315),
-            radius = nodeRadius,
-            center = stageCenter,
-        )
+        plate(lerp(Color(0xFF0C1120), tone, 0.20f))
 
-        // B. Subtle White Ambient Halo (Restrained when idle, blooms gently when active)
+        // B. Subtle Ambient Halo (Restrained when idle, blooms gently when active)
         val haloAlpha = 0.10f + 0.24f * act * currentFlowAlpha
         drawCircle(
             brush = Brush.radialGradient(
                 colorStops = arrayOf(
-                    0.0f to Color.White.copy(alpha = haloAlpha * 0.40f),
-                    0.45f to Color.White.copy(alpha = haloAlpha),
+                    0.0f to tone.copy(alpha = haloAlpha * 0.40f),
+                    0.45f to tone.copy(alpha = haloAlpha),
                     1.0f to Color.Transparent,
                 ),
                 center = stageCenter,
@@ -1304,31 +1322,16 @@ private fun DrawScope.drawSignalFlow(
 
         // C. Active Outer Luminous Flare Ring (When pulse arrives)
         if (currentFlowAlpha > 0f && act > 0.02f) {
-            drawCircle(
-                color = Color.White.copy(alpha = 0.20f * act * currentFlowAlpha),
-                radius = nodeRadius + 1.2.dp.toPx(),
-                center = stageCenter,
-                style = Stroke(width = 2.dp.toPx()),
-            )
+            plate(tone.copy(alpha = 0.30f * act * currentFlowAlpha), grow = 1.2.dp.toPx(), stroke = 2.dp.toPx())
         }
 
-        // D. Precision White Outline Micro-Ring (Crisp hardware boundary)
+        // D. Precision Outline Micro-Ring (Crisp hardware boundary)
         val ringAlpha = (0.35f + 0.55f * act * currentFlowAlpha).coerceIn(0f, 1f)
-        drawCircle(
-            color = Color.White.copy(alpha = ringAlpha),
-            radius = nodeRadius,
-            center = stageCenter,
-            style = Stroke(width = 1.dp.toPx()),
-        )
+        plate(tone.copy(alpha = ringAlpha), stroke = 1.dp.toPx())
 
         // E. High-Luminance Core Edge (When peak active)
         if (currentFlowAlpha > 0f && act > 0.05f) {
-            drawCircle(
-                color = Color.White.copy(alpha = 0.60f * act * currentFlowAlpha),
-                radius = nodeRadius,
-                center = stageCenter,
-                style = Stroke(width = 1.5.dp.toPx()),
-            )
+            plate(lerp(tone, Color.White, 0.5f).copy(alpha = 0.70f * act * currentFlowAlpha), stroke = 1.5.dp.toPx())
         }
     }
 }
@@ -1398,7 +1401,7 @@ private fun FidelitySummary(
         assessment.outputLabel == AudioFidelity.LABEL_BLUETOOTH -> Color(0xFF9DB4FF)
         assessment.verification == AudioFidelity.Verification.MODIFIED -> Color(0xFFFFB86B)
         isBluePath -> Color(0xFF74C7FF)
-        else -> Color.White.copy(alpha = 0.78f)
+        else -> SignalCyan
     }
     val accent = when {
         assessment.verification == AudioFidelity.Verification.VERIFIED -> Color(0xFF84D9AE)
@@ -1418,7 +1421,8 @@ private fun FidelitySummary(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 2.dp)
-            .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(18.dp))
+            .background(SummaryFill, SignalShapes.Tile)
+            .border(1.dp, SignalCyan.copy(alpha = 0.22f), SignalShapes.Tile)
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1441,9 +1445,12 @@ private fun FidelitySummary(
                         style = Stroke(width = stroke, cap = StrokeCap.Round),
                     )
                     val sweep = 270f * (animatedScore / 100f).coerceIn(0f, 1f)
+                    // The signal's own colours, unless what the score found has one to say.
+                    val gauge = if (accent == Color.White) SignalBrush else SolidColor(accent)
                     if (sweep > 0f) {
                         drawArc(
-                            color = accent.copy(alpha = 0.14f),
+                            brush = gauge,
+                            alpha = 0.18f,
                             startAngle = 135f,
                             sweepAngle = sweep,
                             useCenter = false,
@@ -1452,7 +1459,7 @@ private fun FidelitySummary(
                             style = Stroke(width = stroke * 2.4f, cap = StrokeCap.Round),
                         )
                         drawArc(
-                            color = accent.copy(alpha = 0.92f),
+                            brush = gauge,
                             startAngle = 135f,
                             sweepAngle = sweep,
                             useCenter = false,
@@ -1483,7 +1490,7 @@ private fun FidelitySummary(
 
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = "FIDELITY",
+                    text = audioText("Fidelity").uppercase(),
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -1492,9 +1499,9 @@ private fun FidelitySummary(
                     color = Color.White.copy(alpha = 0.5f),
                 )
                 Text(
-                    text = assessment.grade,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontSize = 17.sp,
+                    text = audioText(assessment.grade),
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold,
                     ),
                     color = Color.White,
@@ -1503,12 +1510,12 @@ private fun FidelitySummary(
                 Box(
                     modifier = Modifier
                         .padding(top = 5.dp)
-                        .background(badgeColor.copy(alpha = 0.14f), RoundedCornerShape(999.dp))
-                        .border(0.5.dp, badgeColor.copy(alpha = 0.35f), RoundedCornerShape(999.dp))
+                        .background(badgeColor.copy(alpha = 0.14f), SignalShapes.Tag)
+                        .border(0.5.dp, badgeColor.copy(alpha = 0.35f), SignalShapes.Tag)
                         .padding(horizontal = 8.dp, vertical = 2.dp),
                 ) {
                     Text(
-                        text = assessment.outputLabel,
+                        text = audioText(assessment.outputLabel),
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
                         color = badgeColor,
                     )
@@ -1523,7 +1530,7 @@ private fun FidelitySummary(
         }
         if (unshownEffects.isNotEmpty()) {
             Text(
-                text = unshownEffects.joinToString(" · "),
+                text = unshownEffects.map { audioText(it) }.joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 15.sp),
                 color = Color.White.copy(alpha = 0.58f),
                 modifier = Modifier.padding(top = 10.dp),
@@ -1531,7 +1538,7 @@ private fun FidelitySummary(
         }
         if (shown.isEmpty()) {
             Text(
-                text = assessment.verificationDetail,
+                text = audioText(assessment.verificationDetail),
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
                 color = Color.White.copy(alpha = 0.68f),
                 modifier = Modifier.padding(top = 8.dp),
@@ -1555,11 +1562,11 @@ private fun FidelitySummary(
                     verticalAlignment = Alignment.Top,
                 ) {
                     Text(
-                        text = when (deduction.label) {
+                        text = audioText(when (deduction.label) {
                             "Output cannot preserve decoded PCM precision" ->
                                 "PCM precision reduced during playback"
                             else -> deduction.label
-                        },
+                        }),
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontSize = 11.5.sp,
@@ -1593,8 +1600,8 @@ private fun FidelitySummary(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFFFFB86B).copy(alpha = 0.12f), RoundedCornerShape(12.dp))
-                    .border(0.5.dp, Color(0xFFFFB86B).copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                    .background(Color(0xFFFFB86B).copy(alpha = 0.12f), SignalShapes.Chip)
+                    .border(0.5.dp, Color(0xFFFFB86B).copy(alpha = 0.35f), SignalShapes.Chip)
                     .then(
                         if (onFixBlockReason != null) {
                             Modifier
@@ -1635,8 +1642,8 @@ private fun FidelitySummary(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFF74C7FF).copy(alpha = 0.12f), RoundedCornerShape(12.dp))
-                    .border(0.5.dp, Color(0xFF74C7FF).copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                    .background(Color(0xFF74C7FF).copy(alpha = 0.12f), SignalShapes.Chip)
+                    .border(0.5.dp, Color(0xFF74C7FF).copy(alpha = 0.35f), SignalShapes.Chip)
                     .heightIn(min = 48.dp)
                     .clickable(onClick = onTryDop)
                     .padding(horizontal = 12.dp, vertical = 9.dp),
@@ -1734,7 +1741,7 @@ private fun PipelineSection(
                     fontWeight = FontWeight.W600,
                     letterSpacing = 0.5.sp,
                 ),
-                color = Color.White,
+                color = SignalCyan,
                 modifier = Modifier
                     .padding(top = 3.dp)
                     .graphicsLayer {
@@ -1753,25 +1760,32 @@ private fun PipelineRow(label: String, value: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 1.dp),
+            .padding(vertical = 2.5.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        val text = buildAnnotatedString {
-            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = Color.White)) {
-                append("$label: ")
-            }
-            withStyle(SpanStyle(fontWeight = FontWeight.Normal, color = Color.White.copy(alpha = 0.82f))) {
-                append(value)
-            }
-        }
+        val style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp)
         Text(
-            text = text,
-            style = MaterialTheme.typography.bodySmall.copy(
-                fontSize = 12.5.sp,
-                lineHeight = 17.sp,
-            ),
+            text = audioText(label),
+            style = style,
+            color = PIPELINE_LABEL,
+            modifier = Modifier.weight(0.42f),
+        )
+        Text(
+            text = audioText(value),
+            style = style.copy(fontWeight = FontWeight.SemiBold),
+            color = PIPELINE_VALUE,
+            modifier = Modifier.weight(0.58f),
         )
     }
 }
+
+private val PIPELINE_LABEL = Color(0xFF93A3C4)
+private val PIPELINE_VALUE = Color(0xFFEAF2FF)
+
+/** The gradient let down to a tint, for the summary's panel. */
+private val SummaryFill = Brush.linearGradient(
+    listOf(SignalCyan.copy(alpha = 0.12f), SignalViolet.copy(alpha = 0.20f)),
+)
 
 /** Hairline separator between stages, indented to align with the text column and clear the signal lane. */
 @Composable
@@ -1780,7 +1794,7 @@ internal fun PipelineRule(modifier: Modifier = Modifier.padding(start = 52.dp, e
         modifier
             .fillMaxWidth()
             .height(0.5.dp)
-            .background(Color.White.copy(alpha = 0.14f)),
+            .background(SignalCyan.copy(alpha = 0.12f)),
     )
 }
 
@@ -1816,7 +1830,7 @@ internal fun PipelineDoneAction(
                 fontSize = 15.sp,
                 fontWeight = if (emphasised) FontWeight.W600 else FontWeight.W500,
             ),
-            color = if (emphasised) Color.White else Color.White.copy(alpha = 0.85f),
+            color = if (emphasised) SignalCyan else Color.White.copy(alpha = 0.85f),
         )
     }
 }
@@ -1824,7 +1838,7 @@ internal fun PipelineDoneAction(
 @Composable
 private fun PipelineNote(text: String) {
     Text(
-        text = text,
+        text = audioText(text),
         style = MaterialTheme.typography.bodySmall.copy(
             fontSize = 11.sp,
             lineHeight = 14.sp,

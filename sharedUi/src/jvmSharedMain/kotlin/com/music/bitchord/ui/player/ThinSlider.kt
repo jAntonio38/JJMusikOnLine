@@ -1,5 +1,17 @@
 package com.music.bitchord.ui.player
 
+import kotlin.math.sin
+import com.music.bitchord.ui.theme.SignalViolet
+import com.music.bitchord.ui.theme.SignalCyan
+import com.music.bitchord.ui.components.MOTION_FRAME_GAP_MS
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.runtime.State
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -115,6 +127,8 @@ fun ThinSlider(
      */
     dragOnly: Boolean = false,
     style: SeekbarStyle = SeekbarStyle.CAPSULE,
+    /** [SeekbarStyle.WAVE] only: whether the played stretch ripples. At rest it lies flat. */
+    rippling: Boolean = false,
 ) {
     // In the player the defaults follow the current sleeve; outside it the
     // composition local is white, preserving the original generic slider.
@@ -130,7 +144,8 @@ fun ThinSlider(
         ),
         label = "sliderHeight",
     )
-    val canvasHeight = if (style == SeekbarStyle.CLASSIC) 18.dp else trackHeight
+    val canvasHeight = if (style.hasThumb) 20.dp else trackHeight
+    val wave = if (style == SeekbarStyle.WAVE) rememberSeekWave(rippling && !dragging) else null
     // The sheen gets a minimum beat even when the switch resolves instantly —
     // a cached offset can land in a few hundred milliseconds — so its entry,
     // its sweep and its hand-over to the progress bar always play out as one
@@ -210,7 +225,7 @@ fun ThinSlider(
                     // One gesture loop for both taps and drags. Two separate detectors
                     // — a drag one plus a tap one — meant taps never landed: the drag
                     // detector took the pointer and a tap has no drag to report.
-                    val inset = if (style == SeekbarStyle.CLASSIC) 8.dp.toPx() else 0f
+                    val inset = if (style.hasThumb) 8.dp.toPx() else 0f
                     fun fractionFor(x: Float): Float =
                         seekbarFractionForX(x, size.width.toFloat(), inset)
                     awaitEachGesture {
@@ -247,14 +262,16 @@ fun ThinSlider(
             val trackPx = trackHeight.toPx()
             val trackCenterY = size.height / 2f
             val trackTop = trackCenterY - trackPx / 2f
-            val inset = if (style == SeekbarStyle.CLASSIC) 8.dp.toPx() else 0f
+            val inset = if (style.hasThumb) 8.dp.toPx() else 0f
             val thumbRadius = seekbarThumbRadius(style, dragging).toPx()
             val trackWidth = (size.width - inset * 2f).coerceAtLeast(0f)
             val radius = CornerRadius(trackPx / 2f)
+            val unplayedFrom = if (wave != null) trackWidth * value.coerceIn(0f, 1f) * fillFactor else 0f
             drawRoundRect(
                 color = inactiveTint,
-                topLeft = Offset(inset, trackTop),
-                size = Size(trackWidth, trackPx),
+                // Under a wave the line would show through its troughs, so there it starts at the handle.
+                topLeft = Offset(inset + unplayedFrom, trackTop),
+                size = Size((trackWidth - unplayedFrom).coerceAtLeast(0f), trackPx),
                 cornerRadius = radius,
             )
             // Between the two track colours, and drawn *under* the played fill:
@@ -311,7 +328,10 @@ fun ThinSlider(
             // zero progress retires with the fill instead of sitting as a
             // dot under the sheen.
             val filled = trackWidth * fraction * fillFactor
-            if (filled > 0f) {
+            if (filled > 0f && wave != null) {
+                val alpha = if (dragging) 1f else mixPulse?.alpha(1f) ?: 1f
+                drawSeekWave(wave, inset, trackCenterY, filled, trackWidth, trackPx, alpha)
+            } else if (filled > 0f) {
                 val alpha = if (dragging) activeTint.alpha else mixPulse?.alpha(activeTint.alpha) ?: activeTint.alpha
                 drawRoundRect(
                     color = activeTint.copy(alpha = alpha),
@@ -323,10 +343,11 @@ fun ThinSlider(
                     cornerRadius = radius,
                 )
             }
-            if (style == SeekbarStyle.CLASSIC && fillFactor > 0.01f) {
+            if (style.hasThumb && fillFactor > 0.01f) {
                 val centerX = inset + trackWidth * base
+                val thumb = if (wave != null) Color.White else activeTint
                 drawCircle(
-                    color = activeTint.copy(alpha = (activeTint.alpha * fillFactor).coerceIn(0f, 1f)),
+                    color = thumb.copy(alpha = (thumb.alpha * fillFactor).coerceIn(0f, 1f)),
                     radius = thumbRadius,
                     center = Offset(centerX, trackCenterY),
                 )
@@ -352,7 +373,7 @@ fun ThinSlider(
             // Outside the dodge, so in plain white rather than its grey ink.
             Box(
                 modifier = Modifier.fillMaxWidth().then(
-                    if (style == SeekbarStyle.CLASSIC) {
+                    if (style.hasThumb) {
                         Modifier.padding(horizontal = 8.dp)
                     } else {
                         Modifier
@@ -390,13 +411,94 @@ internal fun seekbarTrackHeight(
 ): Dp = when (style) {
     SeekbarStyle.CAPSULE -> if (dragging) activeHeight else idleHeight
     SeekbarStyle.BOLD -> if (dragging) activeHeight else maxOf(idleHeight, 9.dp)
-    SeekbarStyle.CLASSIC -> if (dragging) 6.dp else 4.dp
+    SeekbarStyle.CLASSIC, SeekbarStyle.WAVE -> if (dragging) 6.dp else 4.dp
 }
 
 internal fun seekbarThumbRadius(style: SeekbarStyle, dragging: Boolean): Dp = when (style) {
     SeekbarStyle.CLASSIC -> if (dragging) 8.dp else 6.dp
+    SeekbarStyle.WAVE -> if (dragging) 8.dp else 7.dp
     SeekbarStyle.CAPSULE, SeekbarStyle.BOLD -> 0.dp
 }
+
+/** The styles drawn as a thin line with a handle on it, which needs room at either end. */
+private val SeekbarStyle.hasThumb: Boolean get() = this == SeekbarStyle.CLASSIC || this == SeekbarStyle.WAVE
+
+/** The wave's travel and height, read only where it is drawn. */
+private class SeekWave(val phase: State<Float>, val swell: State<Float>) {
+    var path: Path? = null
+    var pathWidth = 0f
+    var pathSwell = -1f
+}
+
+/**
+ * The played stretch's wave: it runs while [rippling], and lies down flat over a third of a
+ * second when the music stops, a finger takes the handle or the phone asks for less motion.
+ */
+@Composable
+private fun rememberSeekWave(rippling: Boolean): SeekWave {
+    val phase = remember { mutableFloatStateOf(0f) }
+    val swell = animateFloatAsState(if (rippling) 1f else 0f, tween(340, easing = FastOutSlowInEasing), label = "seekWave")
+    LaunchedEffect(rippling) {
+        if (!rippling) return@LaunchedEffect
+        var last = withFrameNanos { it }
+        while (true) {
+            delay(MOTION_FRAME_GAP_MS)
+            withFrameNanos { now ->
+                phase.floatValue = (phase.floatValue + (now - last).coerceAtMost(MAX_FRAME_NANOS) / WAVE_NANOS) % 1f
+                last = now
+            }
+        }
+    }
+    return remember(phase, swell) { SeekWave(phase, swell) }
+}
+
+/** Drawn as one long path slid along under a clip, so a frame of it costs no new geometry. */
+private fun DrawScope.drawSeekWave(
+    wave: SeekWave,
+    left: Float,
+    centerY: Float,
+    filled: Float,
+    trackWidth: Float,
+    thickness: Float,
+    alpha: Float,
+) {
+    val length = WAVE_LENGTH.toPx()
+    val swell = wave.swell.value
+    if (wave.path == null || wave.pathWidth != trackWidth || wave.pathSwell != swell) {
+        val height = WAVE_HEIGHT.toPx() * swell
+        val step = length / 16f
+        wave.path = (wave.path ?: Path()).apply {
+            reset()
+            moveTo(0f, 0f)
+            var x = step
+            while (x <= trackWidth + length + step) {
+                lineTo(x, height * sin(2f * PI.toFloat() * x / length))
+                x += step
+            }
+        }
+        wave.pathWidth = trackWidth
+        wave.pathSwell = swell
+    }
+    val shift = wave.phase.value * length
+    clipRect(left = left - thickness, top = 0f, right = left + filled, bottom = size.height) {
+        translate(left - shift, centerY) {
+            drawPath(
+                path = wave.path!!,
+                brush = Brush.horizontalGradient(
+                    listOf(SignalCyan, SignalViolet),
+                    startX = shift,
+                    endX = shift + trackWidth.coerceAtLeast(1f),
+                ),
+                alpha = alpha,
+                style = Stroke(thickness, cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
+        }
+    }
+}
+
+private val WAVE_LENGTH = 34.dp
+private val WAVE_HEIGHT = 4.5.dp
+private const val WAVE_NANOS = 1_600_000_000f
 
 /** Maps a horizontal touch coordinate to progress, accounting for the Classic thumb inset. */
 internal fun seekbarFractionForX(x: Float, width: Float, inset: Float): Float {

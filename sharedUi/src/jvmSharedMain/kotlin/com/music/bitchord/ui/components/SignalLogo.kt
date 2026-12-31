@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Shadow
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.layout.layout
@@ -166,8 +169,8 @@ fun SignalMark(
             J_STROKE,
             near,
             Modifier.graphicsLayer {
-                val depth = if (state == SignalState.IDLE) 0.55f else 1f
-                alpha = if (animate) signalBreath(clock.value) * depth else 0f
+                // Held half lit when it may not move, so a phone on battery saver still has a lit logo.
+                alpha = if (animate) signalBreath(clock.value) else 0.5f
             },
             lit = true,
         )
@@ -187,7 +190,12 @@ fun SignalMark(
                             signalFlash(clock.value.mod(round).toFloat() / round - OUTER_ARC_DELAY * index)
                         }
                     }
-                    alpha = entered * if (state == SignalState.IDLE) rest else 0.32f + 0.68f * flash
+                    alpha = entered * if (state == SignalState.IDLE) {
+                        // Nothing to send: the arcs only breathe with the Js.
+                        rest + if (animate) 0.22f * signalBreath(clock.value) else 0f
+                    } else {
+                        0.32f + 0.68f * flash
+                    }
                     val scale = 1f + 0.07f * flash
                     scaleX = scale
                     scaleY = scale
@@ -244,7 +252,7 @@ private fun SignalStrokes(
 private fun gradient(from: Color, to: Color) = Brush.linearGradient(listOf(from, to), Offset(9f, 14f), Offset(54f, 50f))
 
 /** Extra width and alpha of each pass, widest first. Many faint ones, so no edge shows between them. */
-private val HALO = List(8) { pass -> (16f - pass * 2f) to 0.055f }
+private val HALO = List(8) { pass -> (16f - pass * 2f) to 0.085f }
 
 /** Room round the mark for the widest halo, in its own units. */
 private const val BLEED = 12f
@@ -284,6 +292,27 @@ fun SignalWordmark(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SignalMark(state = state, animate = animate)
-        Text(text = text, style = MaterialTheme.typography.titleLarge, maxLines = 1, softWrap = false)
+        Box {
+            val style = MaterialTheme.typography.titleLarge
+            Text(text = text, style = style, maxLines = 1, softWrap = false)
+            // The name's own Js breathe with the mark's: a lit copy over them that only fades.
+            val clock = rememberSignalClock(animate)
+            val glow = if (light) SignalCyanOnLight else SignalCyan
+            Text(
+                text = name.take(2),
+                style = style.copy(
+                    color = lerp(glow, Color.White, if (light) 0f else 0.55f),
+                    shadow = Shadow(glow, blurRadius = with(LocalDensity.current) { 11.dp.toPx() }),
+                ),
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.graphicsLayer {
+                    alpha = if (animate) signalBreath(clock.value) else 0.5f
+                    clip = false
+                    // Unclipped only while the layer isn't flattened to its own bounds first.
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                },
+            )
+        }
     }
 }

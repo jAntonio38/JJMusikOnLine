@@ -411,7 +411,7 @@ sealed interface LyricsAutoSyncState {
 
 private val DefaultFalse = MutableStateFlow(false)
 private val DefaultTrue = MutableStateFlow(true)
-private val DefaultSeekbarStyle = MutableStateFlow(SeekbarStyle.CAPSULE)
+private val DefaultSeekbarStyle = MutableStateFlow(SeekbarStyle.WAVE)
 private val DefaultLyricsStyle = MutableStateFlow(LyricsStyle.DEFAULT)
 private val DefaultVinylAppearance = MutableStateFlow(VinylAppearance())
 private val DefaultPosterVisualizer = MutableStateFlow(false)

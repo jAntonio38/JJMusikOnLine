@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.app
 
+import com.music.bitchord.ui.player.PlayerShortcuts
+import com.music.bitchord.ui.player.LocalPlayerShortcuts
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -454,6 +456,15 @@ internal fun AppNowPlayingContent(
             if (viewModel.navigator.visibleRoute() != target) {
                 viewModel.navigator.push(target)
             }
+        },
+        LocalPlayerShortcuts provides remember(actions, viewModel) {
+            PlayerShortcuts(
+                onDownload = actions::downloadSong,
+                onOpenEqualizer = {
+                    actions.dismissPlayer()
+                    viewModel.navigator.push(AppRoute.Equalizer)
+                },
+            )
         },
     ) {
         NowPlayingScreen(

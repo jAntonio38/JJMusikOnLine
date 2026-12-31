@@ -5,7 +5,7 @@
     <string name="analysis_refining">analizada, ajustando…</string>
     <string name="audio_output">Audio output</string>
     <string name="audio_output_playing">Playing here</string>
-    <string name="audio_pipeline">Audio Pipeline</string>
+    <string name="audio_pipeline">Ruta de audio</string>
     <string name="automix_analysis_status">Automix · canción actual: %1$s · siguiente: %2$s</string>
     <string name="automix_not_supported_video">Automix no es compatible con canciones en formato de vídeo</string>
     <string name="automix_stopped_in_party">Automix: detenido en Escuchar juntos</string>
@@ -108,7 +108,7 @@
     <string name="usb_direct">Direct USB</string>
     <string name="hdmi_output">HDMI</string>
     <string name="personal_phone">%1$s’s Phone</string>
-    <string name="this_phone">This phone</string>
+    <string name="this_phone">Este teléfono</string>
     <string name="albums">Álbumes</string>
     <string name="artists">Artistas</string>
     <string name="card_plays_format">%1$s reproducciones</string>
@@ -404,4 +404,6 @@
     <string name="home_resume">Continuar</string>
     <string name="home_open_release">Abrir lanzamiento</string>
     <string name="home_play_picks">Reproducir selección</string>
+    <string name="player_download">Descargar</string>
+    <string name="player_equalizer">Ecualizador</string>
 </resources>

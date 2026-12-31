@@ -791,7 +791,7 @@ object AppSettings {
     val stopOnTaskRemoved = MutableStateFlow(true)
 
     /** Hides the volume slider on the main player, leaving the rest of the layout to reflow. */
-    val hideVolumeBar = MutableStateFlow(false)
+    val hideVolumeBar = MutableStateFlow(true)
     val hideVinylVolumeBar = MutableStateFlow(false)
     val hidePosterVolumeBar = MutableStateFlow(false)
     val hideTapeDeckVolumeBar = MutableStateFlow(false)
@@ -964,7 +964,7 @@ object AppSettings {
      * way — see the hero notes in
      * [NowPlayingScreen][com.music.bitchord.ui.player.NowPlayingScreen].
      */
-    val fullBleedArtwork = MutableStateFlow(true)
+    val fullBleedArtwork = MutableStateFlow(false)
     /**
      * When [fullBleedArtwork] is off in the Default Now Playing layout, fits
      * non-square album artwork to its native aspect ratio inside the available
@@ -984,8 +984,8 @@ object AppSettings {
     val detailMeshBackground = MutableStateFlow(true)
 
     /** Shows the track's total duration at the end of the player scrubber. */
-    val showTotalDuration = MutableStateFlow(false)
-    val seekbarStyle = MutableStateFlow(SeekbarStyle.CAPSULE)
+    val showTotalDuration = MutableStateFlow(true)
+    val seekbarStyle = MutableStateFlow(SeekbarStyle.WAVE)
 
     /**
      * What the main player stands on below the artwork.
@@ -1670,7 +1670,7 @@ object AppSettings {
             prefs.getInt(KEY_PERFORMANCE_REFRESH_RATE, DEFAULT_PERFORMANCE_REFRESH_RATE),
         )
         stopOnTaskRemoved.value = prefs.getBoolean(KEY_STOP_ON_TASK_REMOVED, true)
-        hideVolumeBar.value = prefs.getBoolean(KEY_HIDE_VOLUME_BAR, false)
+        hideVolumeBar.value = prefs.getBoolean(KEY_HIDE_VOLUME_BAR, true)
         hideVinylVolumeBar.value = prefs.getBoolean(KEY_HIDE_VINYL_VOLUME_BAR, false)
         hidePosterVolumeBar.value = prefs.getBoolean(KEY_HIDE_POSTER_VOLUME_BAR, false)
         hideTapeDeckVolumeBar.value = prefs.getBoolean(KEY_HIDE_TAPE_DECK_VOLUME_BAR, false)
@@ -1749,14 +1749,14 @@ object AppSettings {
         updateEffectiveSpotifyCanvasSettings()
         signatureApiEnabled.value = prefs.getBoolean(KEY_SIGNATURE_API_ENABLED, false)
         signatureApiUrl.value = normalizeSignatureApiUrl(prefs.getString(KEY_SIGNATURE_API_URL, "").orEmpty())
-        fullBleedArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_ARTWORK, true)
+        fullBleedArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_ARTWORK, false)
         nativeAspectArtwork.value = prefs.getBoolean(KEY_NATIVE_ASPECT_ARTWORK, false)
         fullBleedDetailArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_DETAIL_ARTWORK, false)
         detailMeshBackground.value = prefs.getBoolean(KEY_DETAIL_MESH_BACKGROUND, true)
-        showTotalDuration.value = prefs.getBoolean(KEY_SHOW_TOTAL_DURATION, false)
+        showTotalDuration.value = prefs.getBoolean(KEY_SHOW_TOTAL_DURATION, true)
         seekbarStyle.value = SeekbarStyle.entries
             .firstOrNull { it.name == prefs.getString(KEY_SEEKBAR_STYLE, null) }
-            ?: SeekbarStyle.CAPSULE
+            ?: SeekbarStyle.WAVE
         // The old legacy mesh switch answers until a theme has been picked.
         val savedLayout = prefs.getString(KEY_NOW_PLAYING_LAYOUT, null)
         nowPlayingLayout.value = NowPlayingLayout.entries.firstOrNull { it.name == savedLayout }

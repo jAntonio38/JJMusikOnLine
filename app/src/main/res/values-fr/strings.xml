@@ -2320,4 +2320,5 @@
     <string name="seekbar_style_capsule">Capsule</string>
     <string name="seekbar_style_bold">Gras</string>
     <string name="seekbar_style_classic">Classique</string>
+    <string name="seekbar_style_wave">Vague</string>
 </resources>

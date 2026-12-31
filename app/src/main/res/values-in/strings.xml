@@ -2286,4 +2286,5 @@
     <string name="seekbar_style_capsule">Kapsul</string>
     <string name="seekbar_style_bold">Tebal</string>
     <string name="seekbar_style_classic">Klasik</string>
+    <string name="seekbar_style_wave">Wave</string>
 </resources>

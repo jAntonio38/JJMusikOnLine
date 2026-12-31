@@ -2182,4 +2182,5 @@
     <string name="seekbar_style_capsule">Capsule</string>
     <string name="seekbar_style_bold">Bold</string>
     <string name="seekbar_style_classic">Classic</string>
+    <string name="seekbar_style_wave">Wave</string>
 </resources>

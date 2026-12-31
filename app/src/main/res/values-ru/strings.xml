@@ -2371,4 +2371,5 @@
     <string name="seekbar_style_capsule">Капсула</string>
     <string name="seekbar_style_bold">Жирный</string>
     <string name="seekbar_style_classic">Классический</string>
+    <string name="seekbar_style_wave">Wave</string>
 </resources>

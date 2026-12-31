@@ -501,7 +501,7 @@ private fun artworkPageSurface(
     shape: CornerBasedShape,
     hazeState: HazeState?,
 ): Modifier {
-    val container = MaterialTheme.colorScheme.surface
+    val container = MaterialTheme.colorScheme.surfaceContainer
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val useLiquidGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
 
@@ -572,16 +572,16 @@ fun TopBarAccountButton(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(AVATAR_SIZE)
-                    .clip(CircleShape)
-                    .thumbnailBorder(CircleShape),
+                    .clip(SignalShapes.Chip)
+                    .thumbnailBorder(SignalShapes.Chip),
             )
         } else {
             Box(
                 modifier = Modifier
                     .size(AVATAR_SIZE)
-                    .clip(CircleShape)
+                    .clip(SignalShapes.Chip)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .thumbnailBorder(CircleShape),
+                    .thumbnailBorder(SignalShapes.Chip),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

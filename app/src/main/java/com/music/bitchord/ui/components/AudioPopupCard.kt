@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.SignalShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -28,7 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,9 +36,7 @@ import com.music.bitchord.ui.player.playerMenuSurface
 import com.music.bitchord.ui.utils.containSheetGestures
 import dev.chrisbanes.haze.HazeState
 
-private val POPUP_CARD_SHAPE = RoundedCornerShape(ALERT_CORNER)
 private val POPUP_SCRIM_COLOR = Color.Black.copy(alpha = 0.4f)
-private val POPUP_WIDTH = 320.dp
 private val POPUP_CONTENT_MAX_HEIGHT = 420.dp
 
 /**
@@ -90,8 +88,8 @@ internal fun AudioPopupCard(
             .coerceIn(110.dp, POPUP_CONTENT_MAX_HEIGHT)
         Column(
             modifier = Modifier
-                .width(minOf(POPUP_WIDTH, maxWidth))
-                .playerMenuSurface(POPUP_CARD_SHAPE, hazeState)
+                .width(minOf(AUDIO_CARD_WIDTH, maxWidth))
+                .playerMenuSurface(SignalShapes.Panel, hazeState)
                 // Swallows the tap before it reaches the scrim behind, so
                 // touching the card itself never dismisses it.
                 .clickable(
@@ -108,10 +106,7 @@ internal fun AudioPopupCard(
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.W600,
-                    ),
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
                     color = Color.White,
                     textAlign = TextAlign.Center,
                 )
@@ -172,3 +167,6 @@ internal fun AudioPopupCard(
         }
     }
 }
+
+/** Wider than the menus: its rows set a name and its reading side by side. */
+private val AUDIO_CARD_WIDTH = 344.dp
