@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.replay
 
+import com.music.bitchord.ui.components.SignalLoader
 import com.music.bitchord.R
 
 import android.content.ContentValues
@@ -37,7 +38,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.IosShare
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -158,7 +158,7 @@ fun ReplayShareSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
-                else -> CircularProgressIndicator()
+                else -> SignalLoader()
             }
         }
 
@@ -279,7 +279,7 @@ internal fun ShareAction(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (now == ActionState.BUSY) {
-                    CircularProgressIndicator(
+                    SignalLoader(
                         modifier = Modifier.size(17.dp),
                         strokeWidth = 2.dp,
                         color = foreground,

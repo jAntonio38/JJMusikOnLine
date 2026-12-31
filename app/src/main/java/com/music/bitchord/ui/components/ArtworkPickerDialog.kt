@@ -47,7 +47,6 @@ import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -664,7 +663,7 @@ internal fun ArtworkPickerDialog(
                         ) {
                             when {
                                 searching -> {
-                                    CircularProgressIndicator(
+                                    SignalLoader(
                                         modifier = Modifier.size(28.dp),
                                         strokeWidth = 2.5.dp,
                                         color = scheme.primary,

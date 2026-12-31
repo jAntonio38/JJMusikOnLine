@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.SignalLoader
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -35,7 +36,6 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -244,7 +244,7 @@ internal fun LocalScanProgressBanner(
             ) {
                 when (progress.phase) {
                     LocalLibraryIndex.ScanPhase.DISCOVERING -> {
-                        CircularProgressIndicator(
+                        SignalLoader(
                             modifier = Modifier.size(18.dp),
                             strokeWidth = 2.dp,
                             color = palette.onBackground,
@@ -265,7 +265,7 @@ internal fun LocalScanProgressBanner(
                         )
                     }
                     LocalLibraryIndex.ScanPhase.INDEXING -> {
-                        CircularProgressIndicator(
+                        SignalLoader(
                             modifier = Modifier.size(18.dp),
                             strokeWidth = 2.dp,
                             color = palette.onBackground,
@@ -286,7 +286,7 @@ internal fun LocalScanProgressBanner(
                         )
                     }
                     LocalLibraryIndex.ScanPhase.BUILDING_INDEX -> {
-                        CircularProgressIndicator(
+                        SignalLoader(
                             modifier = Modifier.size(18.dp),
                             strokeWidth = 2.dp,
                             color = palette.onBackground,
@@ -435,7 +435,7 @@ internal fun LocalBackgroundStatusLine(
             .padding(horizontal = PAGE_GUTTER, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CircularProgressIndicator(
+        SignalLoader(
             modifier = Modifier.size(12.dp),
             strokeWidth = 1.5.dp,
             color = palette.onBackgroundVariant,

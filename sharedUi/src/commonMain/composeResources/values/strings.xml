@@ -407,4 +407,25 @@
     <string name="player_download">Download</string>
     <string name="player_equalizer">Equalizer</string>
     <string name="layout_subwoofer">Subwoofer</string>
+    <string name="layout_bars">Bars</string>
+    <string name="layout_circle">Circle</string>
+    <string name="greeting_name">Hi, %1$s</string>
+    <string name="player_close">Close player</string>
+    <string name="player_playing_from">Playing from</string>
+    <string name="player_played_by">Played by</string>
+    <string name="theme_title">Themes</string>
+    <string name="theme_signal">Signal</string>
+    <string name="theme_signal_line">The house colours</string>
+    <string name="theme_cover">Cover</string>
+    <string name="theme_cover_line">Takes its colours from the song</string>
+    <string name="theme_reef">Reef</string>
+    <string name="theme_reef_line">Coral over deep water</string>
+    <string name="theme_lime">Lime</string>
+    <string name="theme_lime_line">Fresh and full of energy</string>
+    <string name="theme_lavender">Lavender</string>
+    <string name="theme_lavender_line">Soft, for the night</string>
+    <string name="theme_amber">Amber</string>
+    <string name="theme_amber_line">Warm as a sunset</string>
+    <string name="theme_carbon">Carbon</string>
+    <string name="theme_carbon_line">Pure black, no colour</string>
 </resources>

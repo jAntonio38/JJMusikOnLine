@@ -83,8 +83,8 @@ class SubwooferTest {
     }
 
     @Test
-    fun `only the subwoofer stands in for the cover`() {
-        assertEquals(listOf(NowPlayingLayout.SUBWOOFER), NowPlayingLayout.entries.filter { it.isCoverSkin })
+    fun `three layouts stand in for the cover`() {
+        assertEquals(listOf(NowPlayingLayout.SUBWOOFER, NowPlayingLayout.BARS, NowPlayingLayout.CIRCLE), NowPlayingLayout.entries.filter { it.isCoverSkin })
         assertTrue(NowPlayingLayout.DEFAULT.usesDefaultFrame)
         assertFalse(NowPlayingLayout.SPEAKER.usesDefaultFrame)
     }

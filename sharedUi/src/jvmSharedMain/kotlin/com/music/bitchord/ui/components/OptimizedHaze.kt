@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.graphics.lerp
+import com.music.bitchord.ui.theme.SignalTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -88,5 +90,5 @@ private const val LIVE_FROST_INPUT_SCALE = 0.10f
 /** How much of the slab covers the frost on the player's drawers and popups. */
 const val MENU_FROST_ALPHA = 0.80f
 
-/** The menu panel's night blue, and the player's — which is dark whatever the theme. */
-val MenuFrostDark = Color(0xFF17213C)
+/** The menu panel's dark, from the theme, and the player's — which is dark whatever the theme. */
+val MenuFrostDark: Color get() = lerp(SignalTheme.colors.surface, SignalTheme.colors.text, 0.045f)

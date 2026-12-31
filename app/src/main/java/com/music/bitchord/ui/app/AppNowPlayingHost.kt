@@ -465,6 +465,8 @@ internal fun AppNowPlayingContent(
                     actions.dismissPlayer()
                     viewModel.navigator.push(AppRoute.Equalizer)
                 },
+                onDismiss = actions::dismissPlayer,
+                onPickTheme = AppSettings::setSignalTheme,
             )
         },
     ) {

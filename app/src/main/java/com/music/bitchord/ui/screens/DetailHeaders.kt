@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.SignalLoader
 import com.music.bitchord.ui.components.uniqueKeys
 
 import com.music.bitchord.ui.components.trackArtSize
@@ -92,7 +93,6 @@ import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -683,7 +683,7 @@ private fun ReleaseHeader(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                CircularProgressIndicator(
+                                SignalLoader(
                                     modifier = Modifier.size(11.dp),
                                     strokeWidth = 1.5.dp,
                                     color = palette.accent,
@@ -1024,7 +1024,7 @@ private fun ReleaseHeader(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        CircularProgressIndicator(
+                        SignalLoader(
                             modifier = Modifier.size(11.dp),
                             strokeWidth = 1.5.dp,
                             color = palette.accent,

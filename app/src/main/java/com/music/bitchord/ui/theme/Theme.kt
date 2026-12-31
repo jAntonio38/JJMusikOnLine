@@ -1,5 +1,11 @@
 package com.music.bitchord.ui.theme
 
+import com.music.bitchord.ui.components.SignalPress
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.runtime.remember
+import androidx.compose.material3.ColorScheme
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.LocalContentColor
@@ -29,7 +35,7 @@ val AccentRed = Color(0xFFFA2D48)
 private val Night = Color(0xFF070A14)
 
 private val DarkColors = darkColorScheme(
-    primary = SignalCyan,
+    primary = Color(0xFF2EE6F0),
     onPrimary = Color(0xFF04101C),
     primaryContainer = Color(0xFF133A4A),
     onPrimaryContainer = Color(0xFF7EEAF2),
@@ -46,7 +52,7 @@ private val DarkColors = darkColorScheme(
     onBackground = Color(0xFFEAF2FF),
     surface = Color(0xFF0C1120),
     onSurface = Color(0xFFEAF2FF),
-    surfaceTint = SignalCyan,
+    surfaceTint = Color(0xFF2EE6F0),
     surfaceVariant = Color(0xFF17213C),
     onSurfaceVariant = Color(0xFF93A3C4),
     surfaceDim = Night,
@@ -61,19 +67,70 @@ private val DarkColors = darkColorScheme(
 )
 
 // Pure black pages on OLED panels; cards keep their night blue so they still read as cards.
-private val AmoledColors = DarkColors.copy(
+private fun ColorScheme.onBlack() = copy(
     background = Color.Black,
     surface = Color.Black,
     surfaceDim = Color.Black,
     surfaceContainerLowest = Color.Black,
 )
 
+/** This dark scheme in another theme's colours. The app's own is the one written out above. */
+private fun ColorScheme.inTheme(c: SignalColors): ColorScheme {
+    if (c == signalColors(SignalPalette.SIGNAL)) return this
+    fun raised(by: Float) = lerp(c.surface, c.text, by)
+    if (background.luminance() > 0.5f) {
+        val accent = readableOnLight(c.start)
+        return copy(
+            primary = accent,
+            primaryContainer = lerp(Color.White, accent, 0.16f),
+            onPrimaryContainer = lerp(accent, Color.Black, 0.45f),
+            inversePrimary = c.start,
+            secondary = readableOnLight(c.end),
+            secondaryContainer = lerp(Color.White, readableOnLight(c.end), 0.16f),
+            onSecondaryContainer = lerp(readableOnLight(c.end), Color.Black, 0.45f),
+            surfaceTint = accent,
+            background = lerp(background, c.start, 0.04f),
+        )
+    }
+    return copy(
+        primary = c.start,
+        onPrimary = c.onAccent,
+        primaryContainer = lerp(c.surface, c.start, 0.22f),
+        onPrimaryContainer = lerp(c.start, Color.White, 0.4f),
+        inversePrimary = readableOnLight(c.start),
+        secondary = lerp(c.end, Color.White, 0.35f),
+        onSecondary = c.onAccent,
+        secondaryContainer = lerp(c.surface, c.end, 0.26f),
+        onSecondaryContainer = lerp(c.end, Color.White, 0.75f),
+        tertiary = lerp(c.start, Color.White, 0.4f),
+        onTertiary = c.onAccent,
+        tertiaryContainer = raised(0.045f),
+        onTertiaryContainer = c.text,
+        background = c.background,
+        onBackground = c.text,
+        surface = lerp(c.background, c.surface, 0.45f),
+        onSurface = c.text,
+        surfaceTint = c.start,
+        surfaceVariant = raised(0.045f),
+        onSurfaceVariant = lerp(c.text, c.surface, 0.40f),
+        surfaceDim = c.background,
+        surfaceBright = raised(0.15f),
+        surfaceContainerLowest = c.background,
+        surfaceContainerLow = lerp(c.background, c.surface, 0.8f),
+        surfaceContainer = c.surface,
+        surfaceContainerHigh = raised(0.045f),
+        surfaceContainerHighest = raised(0.08f),
+        outline = raised(0.17f),
+        outlineVariant = raised(0.09f),
+    )
+}
+
 private val LightColors = lightColorScheme(
     primary = Color(0xFF06707F),
     onPrimary = Color.White,
     primaryContainer = Color(0xFFCDEFF4),
     onPrimaryContainer = Color(0xFF04363F),
-    inversePrimary = SignalCyan,
+    inversePrimary = Color(0xFF2EE6F0),
     secondary = Color(0xFF5B3FE0),
     onSecondary = Color.White,
     secondaryContainer = Color(0xFFE4DEFF),
@@ -163,7 +220,14 @@ fun BitChordTheme(
     amoled: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val scheme = if (amoled) AmoledColors else if (darkTheme) DarkColors else LightColors
+    val signal = SignalTheme.colors
+    val scheme = remember(signal, amoled, darkTheme) {
+        when {
+            !darkTheme && !amoled -> LightColors.inTheme(signal)
+            amoled -> DarkColors.inTheme(signal).onBlack()
+            else -> DarkColors.inTheme(signal)
+        }
+    }
     MaterialTheme(
         colorScheme = scheme,
         typography = when (font) {
@@ -172,7 +236,7 @@ fun BitChordTheme(
             AppFont.LEGACY -> TextTypography
         },
     ) {
-        CompositionLocalProvider(LocalContentColor provides scheme.onBackground) {
+        CompositionLocalProvider(LocalContentColor provides scheme.onBackground, LocalIndication provides SignalPress) {
             content()
         }
     }

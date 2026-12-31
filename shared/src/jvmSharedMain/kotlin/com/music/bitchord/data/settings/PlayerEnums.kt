@@ -27,15 +27,16 @@ enum class AudioQuality(
     ;
 }
 
-enum class NowPlayingLayout { DEFAULT, SUBWOOFER, VINYL, POSTER, TAPE_DECK, SPEAKER }
+enum class NowPlayingLayout { DEFAULT, SUBWOOFER, BARS, CIRCLE, VINYL, POSTER, TAPE_DECK, SPEAKER }
 
 /** Whether this layout is the Default player itself, with something else standing where its cover does. */
-val NowPlayingLayout.isCoverSkin: Boolean get() = this == NowPlayingLayout.SUBWOOFER
+val NowPlayingLayout.isCoverSkin: Boolean 
+    get() = this == NowPlayingLayout.SUBWOOFER || this == NowPlayingLayout.BARS || this == NowPlayingLayout.CIRCLE
 
 /** Whether this layout is built on the Default player: that player, or one of its cover skins. */
 val NowPlayingLayout.usesDefaultFrame: Boolean get() = this == NowPlayingLayout.DEFAULT || isCoverSkin
 
-/** How far the Subwoofer layout's cone jumps on a hit. */
+/** How far the Subwoofer layout's cone jumps on a hit, and the Bars and Circle layouts reach. */
 enum class SubwooferIntensity { SOFT, NORMAL, STRONG }
 
 /** The drawn style of the player's progress bar. */

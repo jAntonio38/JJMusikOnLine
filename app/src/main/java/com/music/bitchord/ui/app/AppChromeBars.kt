@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.app
 
+import com.music.bitchord.ui.theme.SignalCoverEffect
 import androidx.compose.runtime.produceState
 import androidx.core.content.ContextCompat
 import android.content.IntentFilter
@@ -811,6 +812,7 @@ internal fun BoxScope.AppBottomChromeBars(
             .widthIn(max = bottomScrimMaxWidth(windowWidth, windowHeight)),
     )
 
+    SignalCoverEffect(player.song?.thumbnailUrl)
     val haptics = rememberHaptics()
     val scrollScope = rememberCoroutineScope()
     var scrollJob by remember { mutableStateOf<Job?>(null) }

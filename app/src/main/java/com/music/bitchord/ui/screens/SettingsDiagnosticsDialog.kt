@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.SignalLoader
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.net.Uri
@@ -41,7 +42,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -579,7 +579,7 @@ internal fun SendDiagnosticReportDialog(
                                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                                 ) {
                                     if (stagingAttachment) {
-                                        CircularProgressIndicator(
+                                        SignalLoader(
                                             modifier = Modifier.size(14.dp),
                                             strokeWidth = 2.dp,
                                             color = scheme.primary,
@@ -733,7 +733,7 @@ internal fun SendDiagnosticReportDialog(
                                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
                             ) {
                                 if (sending) {
-                                    CircularProgressIndicator(
+                                    SignalLoader(
                                         modifier = Modifier.size(16.dp),
                                         strokeWidth = 2.dp,
                                         color = scheme.onPrimary,
@@ -974,7 +974,7 @@ private fun DiagnosticLogPreviewDialog(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            CircularProgressIndicator(
+                            SignalLoader(
                                 modifier = Modifier.size(20.dp),
                                 strokeWidth = 2.dp,
                                 color = scheme.primary,

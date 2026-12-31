@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.SignalLoader
 import android.app.Activity
 import android.content.Context
 import android.text.format.DateUtils
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -330,7 +330,7 @@ fun DriveBackupScreen(
                     DriveBackup.Devices.Unknown, DriveBackup.Devices.Checking -> SettingsRow(
                         icon = SfIcons.Cloud,
                         title = stringResource(R.string.drive_devices_checking),
-                        trailing = { CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp) },
+                        trailing = { SignalLoader(modifier = Modifier.size(20.dp), strokeWidth = 2.dp) },
                     )
                     is DriveBackup.Devices.Failed -> SettingsRow(
                         icon = SfIcons.ErrorOutline,

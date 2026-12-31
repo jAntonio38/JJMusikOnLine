@@ -30,7 +30,6 @@ import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.VerticalAlignTop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -232,7 +231,7 @@ fun ReorderPlaylistPage(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.padding(start = 8.dp),
                         ) {
-                            CircularProgressIndicator(
+                            SignalLoader(
                                 strokeWidth = 1.5.dp,
                                 color = palette.onBackgroundVariant,
                                 modifier = Modifier.size(11.dp),
@@ -275,7 +274,7 @@ fun ReorderPlaylistPage(
                 ),
             ) {
                 if (saving) {
-                    CircularProgressIndicator(
+                    SignalLoader(
                         strokeWidth = 2.dp,
                         color = palette.onBackground,
                         modifier = Modifier.size(16.dp),
@@ -298,7 +297,7 @@ fun ReorderPlaylistPage(
                     .height(200.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                CircularProgressIndicator(
+                SignalLoader(
                     strokeWidth = 2.5.dp,
                     color = palette.onBackground,
                     modifier = Modifier.size(26.dp),

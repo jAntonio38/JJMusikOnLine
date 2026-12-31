@@ -31,7 +31,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -472,7 +471,7 @@ fun MiniPlayer(
             }
             if (isLoading) {
                 Box(Modifier.size(GLYPH_SLOT).signalPlate(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(
+                    SignalLoader(
                         color = OnSignal,
                         strokeWidth = 2.dp,
                         modifier = Modifier.size(SPINNER_SIZE),

@@ -1,5 +1,7 @@
 package com.music.bitchord.data.settings
 
+import com.music.bitchord.ui.theme.SignalTheme
+import com.music.bitchord.ui.theme.SignalPalette
 import com.music.bitchord.data.jellyfin.updateFromUrl
 import com.music.bitchord.data.webdav.update
 import com.music.bitchord.ui.components.VideoThumbnails
@@ -1783,6 +1785,9 @@ object AppSettings {
             tape = TapeColor.entries.firstOrNull { it.name == tapeColor } ?: defaultTapeDeck.tape,
             cover = ReelCover.entries.firstOrNull { it.name == reelCover } ?: defaultTapeDeck.cover,
         )
+        SignalTheme.palette = SignalPalette.entries
+            .firstOrNull { it.name == prefs.getString(KEY_SIGNAL_THEME, null) }
+            ?: SignalPalette.SIGNAL
         subwooferIntensity.value = SubwooferIntensity.entries
             .firstOrNull { it.name == prefs.getString(KEY_SUBWOOFER_INTENSITY, null) }
             ?: SubwooferIntensity.NORMAL
@@ -3104,6 +3109,12 @@ object AppSettings {
             .putString(TAPE_DECK_TAPE_COLOR, value.tape.name)
             .putString(TAPE_DECK_ALBUM_COVER, value.cover.name)
             .apply()
+    }
+
+    /** Kept in [SignalTheme], where everything that is tinted reads it. */
+    fun setSignalTheme(value: SignalPalette) {
+        SignalTheme.palette = value
+        prefs.edit().putString(KEY_SIGNAL_THEME, value.name).apply()
     }
 
     fun setSubwooferIntensity(value: SubwooferIntensity) {
@@ -4505,6 +4516,7 @@ object AppSettings {
     private const val KEY_VINYL_PLAYER_THEME = "vinyl_player_theme"
     private const val KEY_POSTER_PLAYER_THEME = "poster_player_theme"
     private const val KEY_TAPE_DECK_PLAYER_THEME = "tape_deck_player_theme"
+    private const val KEY_SIGNAL_THEME = "signal_theme"
     private const val KEY_SUBWOOFER_INTENSITY = "subwoofer_intensity"
     private const val KEY_SPEAKER_PLAYER_THEME = "speaker_player_theme"
     private const val KEY_LEGACY_MESH_GRADIENT = "legacy_mesh_gradient"

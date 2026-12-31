@@ -41,6 +41,9 @@ import kotlinx.coroutines.flow.StateFlow
  * application answers those once, here, and installs its answer with
  * [PlayerPlatform.install] before the player is first drawn.
  */
+/** How many bands [PlayerHost.readVisualizerFine] fills. */
+const val FINE_BANDS = 44
+
 interface PlayerHost {
     val settings: PlayerSettingsSource
 
@@ -122,6 +125,12 @@ interface PlayerHost {
 
     /** The peak of the sub-bass (0..1, linear) being heard right now, or negative if unknown. */
     fun readVisualizerSub(): Float = -1f
+
+    /** Asks for [readVisualizerFine] to be kept up, or lets it go. */
+    fun setVisualizerDetailed(detailed: Boolean) = Unit
+
+    /** Reads [FINE_BANDS] bands (0..1, in decibels, 30 Hz to 14 kHz) of what is being heard into [out]; false if unknown. */
+    fun readVisualizerFine(out: FloatArray): Boolean = false
 
     /** Live status of the one-tap Lyrics Auto-Sync engine. */
     val lyricsAutoSync: StateFlow<LyricsAutoSyncState> get() = DefaultLyricsAutoSync

@@ -1,10 +1,15 @@
 package com.music.bitchord.ui.player
 
+import kotlin.math.sin
+import kotlin.math.PI
+import com.music.bitchord.ui.components.SignalPress
+import com.music.bitchord.ui.theme.SignalPalette
+import com.music.bitchord.ui.components.SignalLoader
 import com.music.bitchord.ui.components.isOnDevice
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.DownloadDone
 import com.music.bitchord.ui.theme.SignalShapes
-import com.music.bitchord.ui.theme.SignalCyan
+import com.music.bitchord.ui.theme.SignalStart
 import com.music.bitchord.ui.theme.SignalBrush
 import com.music.bitchord.ui.theme.OnSignal
 import androidx.compose.ui.geometry.RoundRect
@@ -81,7 +86,6 @@ import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.Watch
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -730,7 +734,7 @@ internal fun TransportRow(
         )
         if (isLoading) {
             Box(Modifier.size(playTouch).playPlate(plate), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(
+                SignalLoader(
                     color = OnSignal,
                     strokeWidth = 3.dp,
                     modifier = Modifier.size(if (compact) 30.dp else 38.dp),
@@ -792,13 +796,36 @@ internal val LocalPlayerModes = compositionLocalOf<PlayerModes?> { null }
 
 /** The bottom bar's shortcuts out of the player, from the app around it. Null leaves them out. */
 @Immutable
-class PlayerShortcuts(val onDownload: (Song) -> Unit, val onOpenEqualizer: () -> Unit)
+class PlayerShortcuts(
+    val onDownload: (Song) -> Unit,
+    val onOpenEqualizer: () -> Unit,
+    val onDismiss: () -> Unit = {},
+    val onPickTheme: (SignalPalette) -> Unit = {},
+)
 
 val LocalPlayerShortcuts = staticCompositionLocalOf<PlayerShortcuts?> { null }
 
+/** Previous or next track, |◀ and ▶|: a nudge the way it points for each tap. */
+@Composable
+private fun TrackSkipGlyph(
+    motion: PlayerSkipMotion, contentDescription: String, tint: Color, modifier: Modifier, previous: Boolean,
+) {
+    Icon(
+        painter = painterResource(if (previous) Res.drawable.ic_track_previous else Res.drawable.ic_track_next),
+        contentDescription = contentDescription,
+        tint = tint,
+        modifier = modifier.graphicsLayer {
+            val through = motion.cycles.value % 1f
+            if (motion.active.value && !motion.reduceMotion.value) {
+                translationX = size.width * 0.16f * sin(PI.toFloat() * through) * if (previous) -1f else 1f
+            }
+        },
+    )
+}
+
 /** The gradient plate the play button is drawn on, with its own light under it. */
 private fun Modifier.playPlate(shape: Shape): Modifier =
-    shadow(16.dp, shape, ambientColor = SignalCyan, spotColor = SignalCyan)
+    shadow(16.dp, shape, ambientColor = SignalStart, spotColor = SignalStart)
         .clip(shape)
         .background(SignalBrush)
 
@@ -815,7 +842,7 @@ private fun ModeGlyph(
     val haptics = rememberHaptics()
     val lastTap = remember { mutableLongStateOf(-tapWindowMs) }
     val tint by animateColorAsState(
-        if (active) SignalCyan else LocalPlayerAccent.current.copy(alpha = 0.72f),
+        if (active) SignalStart else LocalPlayerAccent.current.copy(alpha = 0.72f),
         label = "modeTint",
     )
     Box(
@@ -842,12 +869,12 @@ private fun ModeGlyph(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(top = 3.dp, end = 3.dp)
-                    .background(SignalCyan, RoundedCornerShape(5.dp))
+                    .background(SignalStart, RoundedCornerShape(5.dp))
                     .padding(horizontal = 4.dp),
             )
         }
         if (active) {
-            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp).size(4.dp).background(SignalCyan, SignalShapes.Tag))
+            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp).size(4.dp).background(SignalStart, SignalShapes.Tag))
         }
     }
 }
@@ -1071,7 +1098,7 @@ internal fun CircleGlyph(
             .clip(SignalShapes.Control)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
-                indication = null,
+                indication = SignalPress,
             ) {
                 haptics.play(haptic)
                 onClick()
@@ -1098,7 +1125,7 @@ internal fun CircleGlyph(
             Icon(
                 imageVector = glyph,
                 contentDescription = contentDescription,
-                tint = if (active) SignalCyan else LocalPlayerAccent.current,
+                tint = if (active) SignalStart else LocalPlayerAccent.current,
                 modifier = Modifier.size(21.dp),
             )
         }
@@ -1221,7 +1248,7 @@ private fun TransportGlyph(
             )
             .clickable(
                 interactionSource = interactionSource,
-                indication = null,
+                indication = if (plate != null) SignalPress else null,
                 enabled = enabled,
             ) {
                 haptics.play(haptic)
@@ -1232,7 +1259,7 @@ private fun TransportGlyph(
         contentAlignment = Alignment.Center,
     ) {
         if (skipMotion != null) {
-            PlayerSkipGlyph(
+            TrackSkipGlyph(
                 motion = skipMotion,
                 contentDescription = contentDescription,
                 tint = glyphTint,
@@ -1428,10 +1455,10 @@ private fun PillSegment(
             // Round the highlight and both fades, not inside them — see [CircleGlyph].
             // Keep glyph color independent of the background blend.
             .clip(SignalShapes.Control)
-            .background(if (highlighted) SignalCyan.copy(alpha = 0.20f) else Color.Transparent)
+            .background(if (highlighted) SignalStart.copy(alpha = 0.20f) else Color.Transparent)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
-                indication = null,
+                indication = SignalPress,
                 enabled = !loading,
             ) {
                 val now = uptimeMillis()
@@ -1449,7 +1476,7 @@ private fun PillSegment(
         } else {
             when {
                 !highlighted -> LocalPlayerAccent.current.copy(alpha = 0.75f)
-                else -> SignalCyan
+                else -> SignalStart
             }
         }
         Crossfade(
@@ -1459,7 +1486,7 @@ private fun PillSegment(
             label = "pillSegmentLoading",
         ) { isLoading ->
             if (isLoading) {
-                CircularProgressIndicator(
+                SignalLoader(
                     modifier = Modifier.size(17.dp),
                     color = Color.White,
                     strokeWidth = 2.dp,
@@ -1674,10 +1701,10 @@ private fun BottomGlyph(
         modifier = Modifier
             .size(width = 50.dp, height = BOTTOM_ACTION_SIZE)
             .clip(SignalShapes.BarItem)
-            .background(if (highlighted) SignalCyan.copy(alpha = 0.20f) else Color.Transparent)
+            .background(if (highlighted) SignalStart.copy(alpha = 0.20f) else Color.Transparent)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
-                indication = null,
+                indication = SignalPress,
             ) {
                 val now = uptimeMillis()
                 if (now - lastTap.longValue >= tapWindowMs) {
@@ -1689,7 +1716,7 @@ private fun BottomGlyph(
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {
-        val tint = if (highlighted || lit) SignalCyan else LocalPlayerAccent.current.copy(alpha = 0.82f)
+        val tint = if (highlighted || lit) SignalStart else LocalPlayerAccent.current.copy(alpha = 0.82f)
         // The same animated artwork ink as transport; no blend that turns
         // bright background regions into white glyphs.
         val glyphChrome = Modifier

@@ -1110,6 +1110,7 @@ private fun HomeTabContent(
     HomeScreen(
         state = visibleHomeState,
         listState = shell.homeListState,
+        userName = account?.name,
         currentSong = player.song,
         isPlaying = player.isPlaying,
         title = stringResource(R.string.listen_now),

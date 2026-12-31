@@ -1,5 +1,13 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.SignalStart
+import com.music.bitchord.ui.theme.SignalShapes
+import com.music.bitchord.ui.theme.SignalEnd
+import com.music.bitchord.ui.theme.OnSignal
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.layout.height
 import com.music.bitchord.ui.components.uniqueKeys
 
 import com.music.bitchord.sharedui.resources.*
@@ -42,7 +50,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -273,62 +280,55 @@ data class LibraryLink(val item: ShelfItem, val icon: ImageVector, val logo: Dra
  */
 @Composable
 private fun LibraryLinkList(links: List<LibraryLink>, onClick: (ShelfItem) -> Unit) {
-    Column(Modifier.padding(top = 4.dp, bottom = 22.dp)) {
-        links.forEachIndexed { index, link ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 54.dp)
-                    .clickable { onClick(link.item) }
-                    .padding(horizontal = PAGE_GUTTER),
-            ) {
-                if (link.logo != null) {
-                    // A mark, not a glyph: white on dark, black on light, with
-                    // its cut-outs left clear.
-                    Icon(
-                        painter = painterResource(link.logo),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.size(LINK_ICON_SIZE),
-                    )
-                } else {
-                    Icon(
-                        imageVector = link.icon,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(LINK_ICON_SIZE),
-                    )
+    Column(
+        Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 6.dp, bottom = 22.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        links.chunked(2).forEachIndexed { row, pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                pair.forEachIndexed { column, link ->
+                    val along = if (links.size > 1) (row * 2 + column) / (links.size - 1f) else 0f
+                    LibraryLinkTile(link, lerp(SignalStart, SignalEnd, along), Modifier.weight(1f)) { onClick(link.item) }
                 }
-                Spacer(Modifier.width(LINK_ICON_GAP))
-                Text(
-                    text = link.item.title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Icon(
-                    imageVector = BitChordIcons.ChevronRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .6f),
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-            if (index < links.lastIndex) {
-                HorizontalDivider(
-                    modifier = Modifier.padding(start = PAGE_GUTTER + LINK_ICON_SIZE + LINK_ICON_GAP),
-                    thickness = 0.5.dp,
-                    color = MaterialTheme.colorScheme.outline,
-                )
+                // An odd one out keeps to its own half, unless it is the only one there is.
+                if (pair.size == 1 && links.size > 1) Spacer(Modifier.weight(1f))
             }
         }
     }
 }
 
-private val LINK_ICON_SIZE = 24.dp
-private val LINK_ICON_GAP = 16.dp
+/** One of the library's ways in: a card in its own soft [tint], its icon on a filled square. */
+@Composable
+private fun LibraryLinkTile(link: LibraryLink, tint: Color, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier
+            .clip(SignalShapes.Tile)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .background(Brush.linearGradient(listOf(tint.copy(alpha = 0.26f), tint.copy(alpha = 0.07f))))
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 104.dp)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Box(Modifier.size(38.dp).background(tint, SignalShapes.Chip), contentAlignment = Alignment.Center) {
+            if (link.logo != null) {
+                Icon(painterResource(link.logo), contentDescription = null, tint = OnSignal, modifier = Modifier.size(LINK_ICON_SIZE))
+            } else {
+                Icon(link.icon, contentDescription = null, tint = OnSignal, modifier = Modifier.size(LINK_ICON_SIZE))
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text = link.item.title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+private val LINK_ICON_SIZE = 22.dp
 
 /**
  * The one shelf on this page that can be written to: it leads with the tile

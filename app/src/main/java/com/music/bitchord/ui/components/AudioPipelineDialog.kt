@@ -1,12 +1,13 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.SignalTheme
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.lerp
 import com.music.bitchord.ui.theme.SignalShapes
-import com.music.bitchord.ui.theme.SignalViolet
-import com.music.bitchord.ui.theme.SignalCyan
+import com.music.bitchord.ui.theme.SignalEnd
+import com.music.bitchord.ui.theme.SignalStart
 import com.music.bitchord.ui.theme.SignalBrush
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.Canvas
@@ -691,6 +692,7 @@ fun AudioPipelineDialog(
                 },
                 showDopPrompt = live.usbDsdDopHint,
                 onTryDop = { showDopConfirm = true },
+                onPhoneSpeaker = outputStatus.routeKind == AudioRouting.Kind.PHONE,
             )
             if (showDopConfirm && live.usbDsdDopHint) {
                 AlertDialog(
@@ -1165,8 +1167,8 @@ private fun DrawScope.drawSignalFlow(
     val busAlpha = if (currentFlowAlpha > 0f) 0.22f + 0.06f * currentFlowAlpha else 0.18f
     val busStroke = 2.dp.toPx()
     // The chain runs from the app's cyan at the source to its violet at the output.
-    val signal = Brush.verticalGradient(listOf(SignalCyan, SignalViolet), startY = y0, endY = y4)
-    fun signalAt(y: Float): Color = lerp(SignalCyan, SignalViolet, ((y - y0) / totalHeight).coerceIn(0f, 1f))
+    val signal = Brush.verticalGradient(listOf(SignalStart, SignalEnd), startY = y0, endY = y4)
+    fun signalAt(y: Float): Color = lerp(SignalStart, SignalEnd, ((y - y0) / totalHeight).coerceIn(0f, 1f))
 
     for (i in 0 until stagePoints.size - 1) {
         val yStart = stagePoints[i].y + nodeRadius
@@ -1302,7 +1304,7 @@ private fun DrawScope.drawSignalFlow(
         val act = calculateStageActivation(i, currentProgress, currentFlowAlpha, stageCenters, interactionRadiusPx)
 
         // A. Dark Backing Base (Seamless with card, guarantees zero bleed into icon interior)
-        plate(lerp(Color(0xFF0C1120), tone, 0.20f))
+        plate(lerp(SignalTheme.colors.background, tone, 0.20f))
 
         // B. Subtle Ambient Halo (Restrained when idle, blooms gently when active)
         val haloAlpha = 0.10f + 0.24f * act * currentFlowAlpha
@@ -1393,19 +1395,24 @@ private fun FidelitySummary(
     onFixBlockReason: (() -> Unit)? = null,
     showDopPrompt: Boolean = false,
     onTryDop: (() -> Unit)? = null,
+    /** Playing out of the phone itself, which is held to 16 bits on purpose: a limit of the speaker, not a fault. */
+    onPhoneSpeaker: Boolean = false,
 ) {
+    val speakerOnly = onPhoneSpeaker && assessment.deductions.singleOrNull()?.label == SPEAKER_PRECISION
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val isBluePath = assessment.outputLabel in BLUE_PATH_LABELS
     val badgeColor = when {
         assessment.verification == AudioFidelity.Verification.VERIFIED -> Color(0xFF84D9AE)
         assessment.outputLabel == AudioFidelity.LABEL_BLUETOOTH -> Color(0xFF9DB4FF)
+        speakerOnly -> SignalStart
         assessment.verification == AudioFidelity.Verification.MODIFIED -> Color(0xFFFFB86B)
         isBluePath -> Color(0xFF74C7FF)
-        else -> SignalCyan
+        else -> SignalStart
     }
     val accent = when {
         assessment.verification == AudioFidelity.Verification.VERIFIED -> Color(0xFF84D9AE)
         assessment.outputLabel == AudioFidelity.LABEL_BLUETOOTH -> Color(0xFF9DB4FF)
+        speakerOnly -> Color.White
         assessment.verification == AudioFidelity.Verification.MODIFIED -> Color(0xFFFFB86B)
         isBluePath -> Color(0xFF74C7FF)
         else -> Color.White
@@ -1422,7 +1429,7 @@ private fun FidelitySummary(
             .fillMaxWidth()
             .padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 2.dp)
             .background(SummaryFill, SignalShapes.Tile)
-            .border(1.dp, SignalCyan.copy(alpha = 0.22f), SignalShapes.Tile)
+            .border(1.dp, SignalStart.copy(alpha = 0.22f), SignalShapes.Tile)
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1515,7 +1522,7 @@ private fun FidelitySummary(
                         .padding(horizontal = 8.dp, vertical = 2.dp),
                 ) {
                     Text(
-                        text = audioText(assessment.outputLabel),
+                        text = audioText(if (speakerOnly) "Phone Speaker" else assessment.outputLabel),
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
                         color = badgeColor,
                     )
@@ -1563,8 +1570,11 @@ private fun FidelitySummary(
                 ) {
                     Text(
                         text = audioText(when (deduction.label) {
-                            "Output cannot preserve decoded PCM precision" ->
+                            SPEAKER_PRECISION -> if (onPhoneSpeaker) {
+                                "The phone's speaker plays 16 bits. With headphones you hear the full quality."
+                            } else {
                                 "PCM precision reduced during playback"
+                            }
                             else -> deduction.label
                         }),
                         modifier = Modifier.weight(1f),
@@ -1741,7 +1751,7 @@ private fun PipelineSection(
                     fontWeight = FontWeight.W600,
                     letterSpacing = 0.5.sp,
                 ),
-                color = SignalCyan,
+                color = SignalStart,
                 modifier = Modifier
                     .padding(top = 3.dp)
                     .graphicsLayer {
@@ -1779,12 +1789,15 @@ private fun PipelineRow(label: String, value: String) {
     }
 }
 
-private val PIPELINE_LABEL = Color(0xFF93A3C4)
-private val PIPELINE_VALUE = Color(0xFFEAF2FF)
+/** What the score calls an output with fewer bits than the decoder gave it. */
+private const val SPEAKER_PRECISION = "Output cannot preserve decoded PCM precision"
+
+private val PIPELINE_LABEL get() = lerp(SignalTheme.colors.text, SignalTheme.colors.surface, 0.42f)
+private val PIPELINE_VALUE get() = SignalTheme.colors.text
 
 /** The gradient let down to a tint, for the summary's panel. */
-private val SummaryFill = Brush.linearGradient(
-    listOf(SignalCyan.copy(alpha = 0.12f), SignalViolet.copy(alpha = 0.20f)),
+private val SummaryFill get() = Brush.linearGradient(
+    listOf(SignalStart.copy(alpha = 0.12f), SignalEnd.copy(alpha = 0.20f)),
 )
 
 /** Hairline separator between stages, indented to align with the text column and clear the signal lane. */
@@ -1794,7 +1807,7 @@ internal fun PipelineRule(modifier: Modifier = Modifier.padding(start = 52.dp, e
         modifier
             .fillMaxWidth()
             .height(0.5.dp)
-            .background(SignalCyan.copy(alpha = 0.12f)),
+            .background(SignalStart.copy(alpha = 0.12f)),
     )
 }
 
@@ -1830,7 +1843,7 @@ internal fun PipelineDoneAction(
                 fontSize = 15.sp,
                 fontWeight = if (emphasised) FontWeight.W600 else FontWeight.W500,
             ),
-            color = if (emphasised) SignalCyan else Color.White.copy(alpha = 0.85f),
+            color = if (emphasised) SignalStart else Color.White.copy(alpha = 0.85f),
         )
     }
 }

@@ -70,7 +70,6 @@ import com.music.bitchord.playback.revertToOriginal
 import com.music.bitchord.playback.syncPlaylistQueueDeletion
 import com.music.bitchord.playback.syncPlaylistQueueRemoval
 import com.music.bitchord.playback.toSong
-import com.music.bitchord.playback.upgradeQuality
 import com.music.bitchord.shouldSkipAfterDislike
 import com.music.bitchord.ui.MainViewModel
 import com.music.bitchord.ui.components.BrowseActionsMenu
@@ -379,7 +378,7 @@ internal fun AppSongMenuBody(
             !song.isDirectFilePlayback &&
             controller?.currentMediaItem?.mediaId == song.videoId
         ) {
-            { controller.upgradeQuality(); modals.songActions = null }
+            { actions.upgradeQuality(song); modals.songActions = null }
         } else null,
         upgradeQualityInProgress = fromPlayer && !song.isDirectFilePlayback && song.videoId in qualityUpgradesInFlight,
         onToggleAudioVersion = onToggleVersion,

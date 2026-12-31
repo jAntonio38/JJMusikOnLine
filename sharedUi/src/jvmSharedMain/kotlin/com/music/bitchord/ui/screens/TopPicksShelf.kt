@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.SignalTheme
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -529,7 +530,7 @@ private fun ReleaseArt(url: String?, modifier: Modifier, motion: CardMotionSourc
 }
 
 /** The dark theme's page colour, which a photo card's foot falls away to in either theme. */
-private val CardNight = Color(0xFF070A14)
+private val CardNight get() = SignalTheme.colors.background
 
 /**
  * Where a card's Apple Music clip comes from: [lookup], asked once per [key]

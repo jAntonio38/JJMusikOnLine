@@ -10,8 +10,8 @@ import com.music.bitchord.data.model.TopPickMood
 import com.music.bitchord.ui.components.SignalPlayButton
 import com.music.bitchord.ui.components.SignalChipRow
 import com.music.bitchord.ui.components.SignalChip
-import com.music.bitchord.ui.theme.SignalViolet
-import com.music.bitchord.ui.theme.SignalCyan
+import com.music.bitchord.ui.theme.SignalEnd
+import com.music.bitchord.ui.theme.SignalStart
 import com.music.bitchord.ui.theme.SignalShapes
 import com.music.bitchord.ui.graphics.rememberBrowseArtworkRequest
 import com.music.bitchord.ui.components.uniqueKeys
@@ -674,8 +674,8 @@ private fun TopResultCard(
 }
 
 /** The gradient let down to a tint, for a panel that holds text. */
-private val TopResultFill = Brush.linearGradient(
-    listOf(SignalCyan.copy(alpha = 0.13f), SignalViolet.copy(alpha = 0.20f)),
+private val TopResultFill get() = Brush.linearGradient(
+    listOf(SignalStart.copy(alpha = 0.13f), SignalEnd.copy(alpha = 0.20f)),
 )
 
 /** The blank page's way in without a word typed: each tile plays that mood. */

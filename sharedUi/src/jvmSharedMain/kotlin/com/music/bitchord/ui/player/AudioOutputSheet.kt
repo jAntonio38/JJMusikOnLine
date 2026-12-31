@@ -1,8 +1,8 @@
 package com.music.bitchord.ui.player
 
 import com.music.bitchord.ui.theme.SignalShapes
-import com.music.bitchord.ui.theme.SignalViolet
-import com.music.bitchord.ui.theme.SignalCyan
+import com.music.bitchord.ui.theme.SignalEnd
+import com.music.bitchord.ui.theme.SignalStart
 import com.music.bitchord.ui.theme.SignalBrush
 import com.music.bitchord.ui.theme.OnSignal
 import androidx.compose.ui.graphics.Brush
@@ -185,13 +185,13 @@ private fun AudioPipelineRow(onClick: () -> Unit) {
 
 /** A row of the drawer: a quiet plate, or the gradient let down to a tint with a cyan edge where the music is. */
 private fun Modifier.outputRowFill(active: Boolean): Modifier = if (active) {
-    background(ActiveRowFill).border(1.dp, SignalCyan.copy(alpha = 0.45f), ROW_SHAPE)
+    background(ActiveRowFill).border(1.dp, SignalStart.copy(alpha = 0.45f), ROW_SHAPE)
 } else {
     background(Color.White.copy(alpha = 0.06f))
 }
 
-private val ActiveRowFill = Brush.linearGradient(
-    listOf(SignalCyan.copy(alpha = 0.20f), SignalViolet.copy(alpha = 0.26f)),
+private val ActiveRowFill get() = Brush.linearGradient(
+    listOf(SignalStart.copy(alpha = 0.20f), SignalEnd.copy(alpha = 0.26f)),
 )
 
 /** Shared output-drawer styling for the pipeline and its existing playback options. */
@@ -228,13 +228,13 @@ fun AudioOutputOptionRow(
             modifier = Modifier
                 .size(40.dp)
                 .clip(SignalShapes.Chip)
-                .then(if (active) Modifier.background(SignalBrush) else Modifier.background(SignalCyan.copy(alpha = 0.12f))),
+                .then(if (active) Modifier.background(SignalBrush) else Modifier.background(SignalStart.copy(alpha = 0.12f))),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (active) OnSignal else SignalCyan,
+                tint = if (active) OnSignal else SignalStart,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -301,13 +301,13 @@ private fun CastRow(cast: CastUi, enabled: Boolean = true, onClick: () -> Unit) 
             modifier = Modifier
                 .size(40.dp)
                 .clip(SignalShapes.Chip)
-                .then(if (casting) Modifier.background(SignalBrush) else Modifier.background(SignalCyan.copy(alpha = 0.12f))),
+                .then(if (casting) Modifier.background(SignalBrush) else Modifier.background(SignalStart.copy(alpha = 0.12f))),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = if (casting) Icons.Rounded.CastConnected else Icons.Rounded.Cast,
                 contentDescription = null,
-                tint = if (casting) OnSignal else SignalCyan,
+                tint = if (casting) OnSignal else SignalStart,
                 modifier = Modifier.size(21.dp),
             )
         }
@@ -375,13 +375,13 @@ private fun WatchRow(watch: WatchOutputUi, onClick: () -> Unit) {
             modifier = Modifier
                 .size(40.dp)
                 .clip(SignalShapes.Chip)
-                .then(if (active) Modifier.background(SignalBrush) else Modifier.background(SignalCyan.copy(alpha = 0.12f))),
+                .then(if (active) Modifier.background(SignalBrush) else Modifier.background(SignalStart.copy(alpha = 0.12f))),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Rounded.Watch,
                 contentDescription = null,
-                tint = if (active) OnSignal else SignalCyan,
+                tint = if (active) OnSignal else SignalStart,
                 modifier = Modifier.size(21.dp),
             )
         }
@@ -409,7 +409,7 @@ private fun WatchRow(watch: WatchOutputUi, onClick: () -> Unit) {
             Icon(
                 imageVector = Icons.Rounded.Check,
                 contentDescription = null,
-                tint = SignalCyan,
+                tint = SignalStart,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -448,13 +448,13 @@ private fun OutputRow(
             modifier = Modifier
                 .size(40.dp)
                 .clip(SignalShapes.Chip)
-                .then(if (active) Modifier.background(SignalBrush) else Modifier.background(SignalCyan.copy(alpha = 0.12f))),
+                .then(if (active) Modifier.background(SignalBrush) else Modifier.background(SignalStart.copy(alpha = 0.12f))),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = iconFor(device),
                 contentDescription = null,
-                tint = if (active) OnSignal else SignalCyan,
+                tint = if (active) OnSignal else SignalStart,
                 modifier = Modifier.size(21.dp),
             )
         }
@@ -482,7 +482,7 @@ private fun OutputRow(
             Icon(
                 imageVector = Icons.Rounded.Check,
                 contentDescription = null,
-                tint = SignalCyan,
+                tint = SignalStart,
                 modifier = Modifier.size(20.dp),
             )
         }

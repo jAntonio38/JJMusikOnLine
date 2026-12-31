@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.SignalShapes
+import com.music.bitchord.ui.player.signalThemeName
+import com.music.bitchord.ui.player.SignalThemeList
 import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.wear.WatchInstaller
 import android.content.Context
@@ -431,6 +434,10 @@ internal fun SettingsAppearanceSection(
                             onClick = { onOpenChoice(SettingsChoiceKind.HOME) },
                         )
                     }
+                }
+                val colorsTitle = stringResource(R.string.color_theme)
+                row(colorsTitle, "theme", "color", "palette", "accent", "reef", "lime", "lavender", "amber", "carbon", "cover") {
+                    ColorThemeRow(colorsTitle)
                 }
                 val layoutTitle = stringResource(R.string.now_playing_layout)
                 row(layoutTitle, "player", "skin", "vinyl", "poster", "tape deck", "tape", "reel", "default") {
@@ -1878,3 +1885,18 @@ private fun KeepScreenOnMode.localizedLabel(): String = stringResource(
     },
 )
 
+/** The app's colours, picked from a card over the page so they can be seen changing round it. */
+@Composable
+private fun ColorThemeRow(title: String) {
+    var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    SettingsRow(icon = SfIcons.Gradient, title = title, subtitle = signalThemeName(), onClick = { open = true })
+    if (!open) return
+    androidx.compose.ui.window.Dialog(onDismissRequest = { open = false }) {
+        androidx.compose.material3.Surface(shape = SignalShapes.Panel, color = MaterialTheme.colorScheme.surfaceContainer) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+                Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
+                SignalThemeList(onPick = AppSettings::setSignalTheme)
+            }
+        }
+    }
+}

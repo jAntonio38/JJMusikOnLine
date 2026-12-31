@@ -2383,4 +2383,11 @@
     <string name="subwoofer_soft">Soft</string>
     <string name="subwoofer_normal">Normal</string>
     <string name="subwoofer_strong">Strong</string>
+    <string name="color_theme">App colours</string>
+    <string name="upgrade_searching">Looking for a better version…</string>
+    <string name="upgrade_done">Done! It sounds better now</string>
+    <string name="upgrade_none_found">No better version of this one was found</string>
+    <string name="upgrade_no_sources">There is no other source to look in. Add one in Settings → Sources</string>
+    <string name="upgrade_capped">Your audio quality setting keeps other sources off on this connection</string>
+    <string name="upgrade_try_later">Give it a few seconds and try again</string>
 </resources>

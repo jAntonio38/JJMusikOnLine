@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.replay.year
 
+import com.music.bitchord.ui.components.SignalLoader
 import android.content.Intent
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
@@ -27,7 +28,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.IosShare
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -158,7 +158,7 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, onDismiss: () -> Un
                             .clipToBounds(),
                     )
                 }
-                CircularProgressIndicator(Modifier.align(Alignment.Center))
+                SignalLoader(Modifier.align(Alignment.Center))
             }
         }
 

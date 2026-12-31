@@ -285,7 +285,7 @@ fun TvPlayerLayoutDialog(onDismiss: () -> Unit) {
             }
 
             when (layout) {
-                NowPlayingLayout.DEFAULT, NowPlayingLayout.SUBWOOFER -> {
+                NowPlayingLayout.DEFAULT, NowPlayingLayout.SUBWOOFER, NowPlayingLayout.BARS, NowPlayingLayout.CIRCLE -> {
                     item(key = "default_bg") {
                         TvListRow(
                             title = "Player Background",
@@ -627,7 +627,7 @@ private fun LayoutPreviewCard(
                 val w = size.width
                 val h = size.height
                 when (option) {
-                    NowPlayingLayout.DEFAULT, NowPlayingLayout.SUBWOOFER -> {
+                    NowPlayingLayout.DEFAULT, NowPlayingLayout.SUBWOOFER, NowPlayingLayout.BARS, NowPlayingLayout.CIRCLE -> {
                         val art = h * 0.58f
                         drawRoundRect(
                             color = Color.White.copy(alpha = 0.85f),

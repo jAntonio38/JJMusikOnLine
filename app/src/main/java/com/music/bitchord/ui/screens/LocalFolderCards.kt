@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.SignalLoader
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -682,7 +683,7 @@ internal fun RowDownloadButton(song: Song, palette: ArtworkPalette, onDownload: 
         contentAlignment = Alignment.Center,
     ) {
         when (state) {
-            is DownloadState.Queued -> CircularProgressIndicator(
+            is DownloadState.Queued -> SignalLoader(
                 modifier = Modifier.size(18.dp),
                 strokeWidth = 2.dp,
                 color = palette.accent,
@@ -695,7 +696,7 @@ internal fun RowDownloadButton(song: Song, palette: ArtworkPalette, onDownload: 
                     color = palette.accent,
                 )
             } else {
-                CircularProgressIndicator(
+                SignalLoader(
                     modifier = Modifier.size(18.dp),
                     strokeWidth = 2.dp,
                     color = palette.accent,

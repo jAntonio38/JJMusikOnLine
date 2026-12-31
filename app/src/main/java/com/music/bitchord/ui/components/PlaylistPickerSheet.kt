@@ -43,7 +43,6 @@ import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -259,7 +258,7 @@ fun PlaylistPickerSheet(
                             .height(120.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        CircularProgressIndicator(
+                        SignalLoader(
                             strokeWidth = 2.5.dp,
                             modifier = Modifier.size(26.dp),
                         )
@@ -442,7 +441,7 @@ private fun SheetTopBar(
         }
         title()
         IconButton(onClick = onConfirm, enabled = confirmEnabled) {
-            if (confirming) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+            if (confirming) SignalLoader(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
             else Icon(
                 SfIcons.Check,
                 contentDescription = confirmDescription,

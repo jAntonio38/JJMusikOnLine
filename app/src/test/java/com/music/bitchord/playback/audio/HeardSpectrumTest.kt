@@ -128,6 +128,30 @@ class HeardSpectrumTest {
         }
     }
 
+    /** The fine bands read back for a held [hz] tone, or null when they were not kept. */
+    private fun fineOf(hz: Double, rate: Int = 48_000, level: Double = 0.5, detailed: Boolean = true): FloatArray? {
+        val heard = HeardSpectrum().apply { this.detailed = detailed }
+        heard.observe(FloatArray(rate) { (level * sin(2 * PI * hz * it / rate)).toFloat() }, 1, rate, rate, 0L)
+        heard.heardAt(600_000L, 0L)
+        return FloatArray(HeardSpectrum.FINE_COUNT).takeIf { heard.readFine(it, 0L) }
+    }
+
+    @Test
+    fun `the fine bands put each note in its place, low to high`() {
+        for (rate in listOf(44_100, 48_000, 96_000)) {
+            val places = listOf(50.0, 110.0, 440.0, 1_760.0, 7_000.0).map { hz ->
+                val bands = fineOf(hz, rate)!!
+                bands.indices.maxBy { bands[it] }
+            }
+            assertEquals("$rate Hz: $places", places.sorted().distinct(), places)
+            assertTrue("$rate Hz: $places", places.first() < 8 && places.last() > 34)
+        }
+        val loud = fineOf(440.0)!!.max()
+        assertTrue("Ten times quieter is lower, not gone", fineOf(440.0, level = 0.05)!!.max() in 0.3f..loud - 0.2f)
+        assertTrue("Silence is flat", fineOf(440.0, level = 0.0)!!.all { it == 0f })
+        assertEquals("Worked out only when asked for", null, fineOf(440.0, detailed = false))
+    }
+
     @Test
     fun `nothing is known before playback starts, after a flush, or once the position goes stale`() {
         val heard = HeardSpectrum()

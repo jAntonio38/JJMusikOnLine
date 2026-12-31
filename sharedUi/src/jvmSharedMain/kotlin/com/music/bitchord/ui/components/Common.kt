@@ -114,7 +114,6 @@ import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.isMatchPending
 import com.music.bitchord.data.model.isMatchMissing
 import androidx.compose.ui.draw.alpha
-import androidx.compose.material3.CircularProgressIndicator
 import com.music.bitchord.data.model.artworkAt
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.composed
@@ -679,7 +678,7 @@ private fun SongRowContent(
         }
         if (matching) {
             Spacer(Modifier.width(8.dp))
-            CircularProgressIndicator(
+            SignalLoader(
                 modifier = Modifier.size(16.dp),
                 strokeWidth = 2.dp,
                 color = subtitleColor,

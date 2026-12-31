@@ -8,21 +8,23 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-/** The signal gradient's two ends: cyan where it starts, violet where it lands. */
-val SignalCyan = Color(0xFF2EE6F0)
-val SignalViolet = Color(0xFF7C5CFF)
+/** The first of the theme's two accents: hearts, chosen things, where the gradient starts. Cyan in the app's own. */
+val SignalStart: Color get() = SignalTheme.colors.start
 
-/** What is written or drawn on top of the gradient, in either theme. */
-val OnSignal = Color(0xFF04101C)
+/** The second, where the gradient lands. Violet in the app's own. */
+val SignalEnd: Color get() = SignalTheme.colors.end
+
+/** What is written or drawn on top of the gradient. */
+val OnSignal: Color get() = SignalTheme.colors.onAccent
 
 /**
  * The app's one gradient, top left to bottom right. Kept for what matters on a
  * page — play, the chosen chip, progress — so that it goes on meaning that.
  */
-val SignalBrush: Brush = Brush.linearGradient(listOf(SignalCyan, SignalViolet))
+val SignalBrush: Brush get() = SignalTheme.brush
 
 /** The same two colours along a line, for progress. */
-val SignalLineBrush: Brush = Brush.horizontalGradient(listOf(SignalCyan, SignalViolet))
+val SignalLineBrush: Brush get() = SignalTheme.lineBrush
 
 /** Rounded squares throughout: nothing here is a circle or a full pill. */
 object SignalShapes {
@@ -38,17 +40,17 @@ object SignalShapes {
     val Tag = RoundedCornerShape(6.dp)
 }
 
-/** The two soft lights at the head of a page: cyan on the left, violet on the right. */
+/** The two soft lights at the head of a page: the first accent on the left, the second on the right. */
 fun Modifier.signalGlow(light: Boolean): Modifier = drawWithCache {
-    val strength = if (light) 0.45f else 1f
+    val strength = (if (light) 0.45f else 1f) * SignalTheme.colors.glow
     val reach = size.width.coerceAtMost(size.height) * 0.95f
     val cyan = Brush.radialGradient(
-        listOf(SignalCyan.copy(alpha = 0.18f * strength), Color.Transparent),
+        listOf(SignalStart.copy(alpha = 0.18f * strength), Color.Transparent),
         center = Offset(size.width * 0.08f, -reach * 0.12f),
         radius = reach.coerceAtLeast(1f),
     )
     val violet = Brush.radialGradient(
-        listOf(SignalViolet.copy(alpha = 0.25f * strength), Color.Transparent),
+        listOf(SignalEnd.copy(alpha = 0.25f * strength), Color.Transparent),
         center = Offset(size.width * 0.95f, reach * 0.05f),
         radius = reach.coerceAtLeast(1f),
     )

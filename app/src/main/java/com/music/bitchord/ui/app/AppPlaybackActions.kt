@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.app
 
+import com.music.bitchord.playback.upgradeQuality
+import com.music.bitchord.data.NerdStats
+import com.music.bitchord.data.sources.SourceRegistry
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
@@ -756,6 +759,33 @@ internal class AppPlaybackActions(
             song
         }
         startDownload(listOf(withDuration), null)
+    }
+
+    /** Looks for a better copy of [song], which is playing, and says how it went: found, not found, or nowhere to look. */
+    fun upgradeQuality(song: Song) {
+        val c = controller ?: return
+        val start = upgradeStartNotice(
+            enabled = SourceRegistry.active().map { it.kind },
+            permitted = SourceRegistry.activeForPlayback().map { it.kind },
+        )
+        shell.showQueueNotice(context.getString(start))
+        if (start != R.string.upgrade_searching) return
+        c.upgradeQuality()
+        scope.launch {
+            val searched = awaitUpgradeSearch(song.videoId, NerdStats.racingLossless)
+            // Nothing to say about a song that has been left behind.
+            if (controller?.currentMediaItem?.mediaId != song.videoId) return@launch
+            val better = !playingYouTubesOwn(song.videoId, controller)
+            shell.showQueueNotice(
+                context.getString(
+                    when {
+                        better -> R.string.upgrade_done
+                        searched -> R.string.upgrade_none_found
+                        else -> R.string.upgrade_try_later
+                    },
+                ),
+            )
+        }
     }
 
     fun openBulkPlaylistPicker(songs: List<Song>) {

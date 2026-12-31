@@ -1,8 +1,8 @@
 package com.music.bitchord.ui.player
 
 import kotlin.math.sin
-import com.music.bitchord.ui.theme.SignalViolet
-import com.music.bitchord.ui.theme.SignalCyan
+import com.music.bitchord.ui.theme.SignalEnd
+import com.music.bitchord.ui.theme.SignalStart
 import com.music.bitchord.ui.components.MOTION_FRAME_GAP_MS
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -485,7 +485,7 @@ private fun DrawScope.drawSeekWave(
             drawPath(
                 path = wave.path!!,
                 brush = Brush.horizontalGradient(
-                    listOf(SignalCyan, SignalViolet),
+                    listOf(SignalStart, SignalEnd),
                     startX = shift,
                     endX = shift + trackWidth.coerceAtLeast(1f),
                 ),

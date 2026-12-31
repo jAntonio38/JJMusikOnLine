@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.theme.SignalBackdrop
+import com.music.bitchord.ui.theme.SignalPalette
+import com.music.bitchord.ui.theme.SignalTheme
 import com.music.bitchord.data.settings.usesDefaultFrame
 import com.music.bitchord.data.settings.isCoverSkin
 import androidx.compose.runtime.CompositionLocalProvider
@@ -336,14 +339,16 @@ internal fun computeHeroFadeFraction(
  */
 private fun playerInk(plain: Boolean, layout: NowPlayingLayout, artwork: Color): Color = when {
     plain -> Color.White
-    layout.usesDefaultFrame -> Color(0xFFEAF2FF)
+    layout.usesDefaultFrame -> SignalTheme.colors.text
+    // The other layouts take the cover's ink until a theme has been picked over it.
+    SignalTheme.palette != SignalPalette.SIGNAL && SignalTheme.palette != SignalPalette.COVER -> SignalTheme.colors.start
     else -> artwork
 }
 
 /** The sleeve's corner at the width it is drawn: generous as a card, in proportion as a thumbnail. */
 internal fun cardCorner(widthPx: Float, density: Density, layout: NowPlayingLayout = NowPlayingLayout.DEFAULT): Dp =
     if (layout.isCoverSkin) {
-        with(density) { (widthPx * SUBWOOFER_CORNER).toDp() }
+        with(density) { (widthPx * SKIN_CORNER).toDp() }
     } else {
         with(density) { (widthPx * 0.13f).toDp() }.coerceIn(0.dp, 46.dp)
     }
@@ -599,7 +604,7 @@ private fun LandscapeThemedBackdrop(
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier) {
-        when (playerTheme) {
+        if (SignalTheme.paintsPlayer) SignalBackdrop() else when (playerTheme) {
             PlayerTheme.LEGACY -> LegacyMeshBackdrop(
                 ambient = ambient,
                 entry = entry,
@@ -1462,7 +1467,7 @@ private fun rememberNowPlayingPrefs(args: NowPlayingArgs): NowPlayingPrefs {
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val savedHideVolumeBar by PlayerSettings.hideVolumeBarFor(args.layout).collectAsStateWithLifecycle()
     val disableBlendEffects by PlayerSettings.disableBlendEffects.collectAsStateWithLifecycle()
-    val hideSongStatus by PlayerSettings.hideSongStatus.collectAsStateWithLifecycle()
+    val songStatusHidden by PlayerSettings.hideSongStatus.collectAsStateWithLifecycle()
     val showNerdStats by PlayerSettings.showNerdStats.collectAsStateWithLifecycle()
     val spotifyCanvasAutoHide by PlayerSettings.spotifyCanvasAutoHide.collectAsStateWithLifecycle()
     val mixing by PlayerSettings.smartMixInProgress.collectAsStateWithLifecycle()
@@ -1483,7 +1488,11 @@ private fun rememberNowPlayingPrefs(args: NowPlayingArgs): NowPlayingPrefs {
     val nerdLineHeight = with(density) {
         MaterialTheme.typography.labelSmall.lineHeight.takeIf { it.isSp }?.toDp() ?: 16.dp
     }
-    val artTitleGap = if (compactPortrait) 8.dp else 12.dp
+    val artTitleGap = if (compactPortrait) 8.dp else if (args.layout.isCoverSkin) 24.dp else 12.dp
+    val fullBleedArt = !args.layout.isCoverSkin && (args.previewFullBleedArtwork ?: savedFullBleed)
+    // Said by the header instead, where there is one.
+    val hideSongStatus = songStatusHidden ||
+        (!sideways && showsPlayerHeader(args.layout, fullBleedArt && fullBleedArtworkAvailable(args.windowWidth)))
     val portraitOriginHeight = if (hideSongStatus) 0.dp else maxOf(18.dp, nerdLineHeight + 2.dp)
 
     return NowPlayingPrefs(
@@ -1512,7 +1521,7 @@ private fun rememberNowPlayingPrefs(args: NowPlayingArgs): NowPlayingPrefs {
         portraitHeaderHeight = portraitHeaderHeight,
         portraitOriginHeight = portraitOriginHeight,
         // A cover skin is a square card and nothing else.
-        fullBleedArt = !args.layout.isCoverSkin && (args.previewFullBleedArtwork ?: savedFullBleed),
+        fullBleedArt = fullBleedArt,
         nativeAspectArt = !args.layout.isCoverSkin && (args.previewNativeAspectArtwork ?: savedNativeAspect),
         playerTheme = args.previewPlayerTheme ?: savedPlayerTheme,
         posterAnimatedArtwork = posterAnimatedArtwork,
@@ -2440,7 +2449,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
     // in three places — the strip itself,
     // the scrim drawn over it and the banner's own height — which all have to
     // agree or the artwork and the credits under it move.
-    val topStrip = DISMISS_STRIP_HEIGHT
+    val topStrip = playerTopStrip(showsPlayerHeader(layout, heroMode))
 
     // The band of the player a vertical drag belongs to rather than to whatever
     // is under it: from the top of the artwork to the bottom of the credits, in
@@ -2751,6 +2760,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
     // whichever layout is on screen, by [FrostedPlayerFrame] — they are
     // overlays over the player, not part of any shape of it.
     val playerOverlays: @Composable () -> Unit = {
+        PlayerThemesDrawer(playerHaze)
         if (showVideoQuality) {
             VideoQualitySheet(
                 hazeState = playerHaze,
@@ -3830,7 +3840,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                                 }
                             },
                             alpha = {
-                                if (spotifyCanvasPresentation || fullArtworkBackdropAlpha >= 1f) 0f else 1f
+                                if (spotifyCanvasPresentation || fullArtworkBackdropAlpha >= 1f || SignalTheme.paintsPlayer) 0f else 1f
                             },
                         )
                     }
@@ -3839,6 +3849,9 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                             .then(if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = -1f) else Modifier)
                             .graphicsLayer { alpha = fullArtworkBackdropAlpha },
                     )
+                    if (SignalTheme.paintsPlayer && !spotifyCanvasPresentation) {
+                        SignalBackdrop(if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = -1f) else Modifier)
+                    }
                 }
 
                 // Mount once, behind the controls. A known portrait aspect changes the
@@ -4201,7 +4214,9 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Box(
+                        if (showsPlayerHeader(layout, heroMode)) {
+                            PlayerHeader(song, playedBy, openPlaybackOrigin, Modifier.graphicsLayer { alpha = spotifyChromeAlpha })
+                        } else Box(
                             Modifier
                                 .align(Alignment.Center)
                                 .width(38.dp)
@@ -4304,7 +4319,8 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                             ).toDp()
                         }
                         val portraitExpandedHeaderHeight = portraitHeaderHeight + portraitOriginHeight
-                        val framedLift = if (!heroMode && !videoPresentation) {
+                        // Lifted up beside the bare handle; the header is as high as it goes.
+                        val framedLift = if (!showsPlayerHeader(layout, heroMode) && !heroMode && !videoPresentation) {
                             if (layoutPreview) {
                                 // Preview has no status bar above the drag handle, so keep the
                                 // framed cover clear of the centered pill (bottom ~18.5dp).
@@ -4316,7 +4332,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                             0.dp
                         }
                         val maxArtWidth = if (!heroMode && !videoPresentation) {
-                            minOf(maxWidth + 36.dp, PLAYER_MAX_WIDTH)
+                            minOf(maxWidth + 16.dp, PLAYER_MAX_WIDTH)
                         } else {
                             maxWidth
                         }
@@ -4656,6 +4672,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                                 // banner included — a source on the surrounding layout
                                 // only captured its mesh backdrop.
                                 .hazeSource(playerHaze)
+                                .skinHalo(layout.takeUnless { videoPresentation }) { (1f - p() * 2.5f) * (dockT() * 2f - 1f) }
                                 .graphicsLayer {
                                     // Hands its opacity to a full-bleed clip as the clip
                                     // takes over, and takes it straight back if there

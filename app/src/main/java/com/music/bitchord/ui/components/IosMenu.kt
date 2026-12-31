@@ -103,9 +103,9 @@ data class IosMenuColors(
     val pressed: Color,
 )
 
-private val DarkMenu = IosMenuColors(
+private val DarkMenu get() = IosMenuColors(
     dark = true,
-    fill = Color(0xFF17213C),
+    fill = MenuFrostDark,
     rim = Color.White.copy(alpha = 0.10f),
     // Below full strength for [additiveChrome], which both panels draw their
     // rows through here: solid white would stay solid white under it.

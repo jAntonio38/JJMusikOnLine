@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.readableOnLight
+import com.music.bitchord.ui.theme.SignalPalette
+import com.music.bitchord.ui.theme.SignalTheme
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
@@ -46,8 +49,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.music.bitchord.ui.theme.SignalCyan
-import com.music.bitchord.ui.theme.SignalViolet
+import com.music.bitchord.ui.theme.SignalStart
+import com.music.bitchord.ui.theme.SignalEnd
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.cos
@@ -149,7 +152,7 @@ fun SignalMark(
         }
     }
     val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
-    val near = if (light) SignalCyanOnLight else SignalCyan
+    val near = if (light) SignalStartOnLight else SignalStart
     Box(modifier.size(width = height * (MARK_WIDTH / MARK_HEIGHT), height = height)) {
         SignalStrokes(
             JPaths,
@@ -227,8 +230,8 @@ private fun SignalStrokes(
             .then(modifier)
             .drawWithCache {
                 val unit = size.height / (MARK_HEIGHT + BLEED * 2)
-                val halo = gradient(near, SignalViolet)
-                val brush = if (lit) gradient(lerp(near, Color.White, 0.5f), lerp(SignalViolet, Color.White, 0.4f)) else halo
+                val halo = gradient(near, SignalEnd)
+                val brush = if (lit) gradient(lerp(near, Color.White, 0.5f), lerp(SignalEnd, Color.White, 0.4f)) else halo
                 onDrawBehind {
                     withTransform({
                         scale(unit, unit, pivot = Offset.Zero)
@@ -258,7 +261,8 @@ private val HALO = List(8) { pass -> (16f - pass * 2f) to 0.085f }
 private const val BLEED = 12f
 
 /** The cyan end where the page is white: the bright one all but vanishes there. */
-private val SignalCyanOnLight = Color(0xFF0A9FB5)
+private val SignalStartOnLight: Color
+    get() = if (SignalTheme.palette == SignalPalette.SIGNAL) Color(0xFF0A9FB5) else readableOnLight(SignalStart)
 
 /** The header's logo: the mark, and the name with its Js in the gradient. Tapped, it opens [onClick]. */
 @Composable
@@ -276,7 +280,7 @@ fun SignalWordmark(
     val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val text = remember(name, plain, light) {
         buildAnnotatedString {
-            withStyle(SpanStyle(color = if (light) SignalCyanOnLight else SignalCyan)) { append(name.take(2)) }
+            withStyle(SpanStyle(color = if (light) SignalStartOnLight else SignalStart)) { append(name.take(2)) }
             withStyle(SpanStyle(color = plain)) { append(name.drop(2)) }
         }
     }
@@ -297,7 +301,7 @@ fun SignalWordmark(
             Text(text = text, style = style, maxLines = 1, softWrap = false)
             // The name's own Js breathe with the mark's: a lit copy over them that only fades.
             val clock = rememberSignalClock(animate)
-            val glow = if (light) SignalCyanOnLight else SignalCyan
+            val glow = if (light) SignalStartOnLight else SignalStart
             Text(
                 text = name.take(2),
                 style = style.copy(

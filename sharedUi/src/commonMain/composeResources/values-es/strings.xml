@@ -28,7 +28,7 @@
     <string name="decrease_lyrics_offset">Decrease lyrics offset</string>
     <string name="downgraded_from">↓ desde %1$s</string>
     <string name="drag_to_reorder">Arrastrar para reordenar</string>
-    <string name="failed">Error</string>
+    <string name="failed">Algo no salió bien</string>
     <string name="hi_res_lossless">Audio sin pérdida de alta resolución</string>
     <string name="high_quality">Alta calidad</string>
     <string name="high_quality_upgrading">Alta calidad, mejorando</string>
@@ -78,7 +78,7 @@
     <string name="pause">Pausar</string>
     <string name="play">Reproducir</string>
     <string name="played_by">Played by %1$s</string>
-    <string name="playing_from">Playing from %1$s</string>
+    <string name="playing_from">Sonando desde %1$s</string>
     <string name="playing_radio">Reproduciendo radio %1$s</string>
     <string name="queue">Cola</string>
     <string name="remove_from_liked">Quitar de canciones favoritas</string>
@@ -135,7 +135,7 @@
     <string name="retry">Reintentar</string>
     <string name="saved_to_youtube_music">Guardada en YouTube Music</string>
     <string name="search">Buscar</string>
-    <string name="search_empty">Busca millones de canciones en YouTube Music.</string>
+    <string name="search_empty">¿Qué quieres escuchar? Busca una canción, un artista o un disco.</string>
     <string name="search_hint">Artistas, canciones, letras y más</string>
     <string name="selected">Seleccionado</string>
     <string name="share">Compartir</string>
@@ -241,7 +241,7 @@
     <string name="lyrics_auto_sync_synced">Synced (%1$s)</string>
     <string name="lyrics_auto_sync_undo">Undo</string>
     <string name="lyrics_auto_sync_play_first">Play the song to auto-sync</string>
-    <string name="lyrics_auto_sync_failed">Couldn't detect clear vocals — try during a verse</string>
+    <string name="lyrics_auto_sync_failed">No distinguí bien la voz. Prueba mientras cantan</string>
     <string name="lyrics_offset_per_song_description">Adjust timing for this song only</string>
     <string name="best_part">Best Part</string>
     <string name="best_part_description">Skip to the best part</string>
@@ -407,4 +407,25 @@
     <string name="player_download">Descargar</string>
     <string name="player_equalizer">Ecualizador</string>
     <string name="layout_subwoofer">Subwoofer</string>
+    <string name="layout_bars">Barras</string>
+    <string name="layout_circle">Círculo</string>
+    <string name="greeting_name">Hola, %1$s</string>
+    <string name="player_close">Cerrar el reproductor</string>
+    <string name="player_playing_from">Sonando desde</string>
+    <string name="player_played_by">Lo puso</string>
+    <string name="theme_title">Temas</string>
+    <string name="theme_signal">Señal</string>
+    <string name="theme_signal_line">Los colores de la casa</string>
+    <string name="theme_cover">Portada</string>
+    <string name="theme_cover_line">Toma los colores de tu canción</string>
+    <string name="theme_reef">Arrecife</string>
+    <string name="theme_reef_line">Coral sobre agua profunda</string>
+    <string name="theme_lime">Lima</string>
+    <string name="theme_lime_line">Fresco y con energía</string>
+    <string name="theme_lavender">Lavanda</string>
+    <string name="theme_lavender_line">Suave, para la noche</string>
+    <string name="theme_amber">Ámbar</string>
+    <string name="theme_amber_line">Cálido como un atardecer</string>
+    <string name="theme_carbon">Carbón</string>
+    <string name="theme_carbon_line">Negro puro, sin color</string>
 </resources>

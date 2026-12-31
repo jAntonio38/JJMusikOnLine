@@ -142,6 +142,8 @@ private fun List<ShelfItem>.playingItemMatcher(song: Song?): (ShelfItem) -> Bool
 fun HomeScreen(
     state: UiState<List<HomeShelf>>,
     listState: LazyListState,
+    /** The signed-in account's name, for the greeting. */
+    userName: String? = null,
     /** The tapped item and the recommendation shelf it came from. */
     onItemClick: (ShelfItem, String) -> Unit,
     onRetry: () -> Unit,
@@ -332,7 +334,7 @@ fun HomeScreen(
                 // Reserve the feed's original breathing room while the wordmark
                 // lives in the top bar beside the account avatar.
                 item(key = "home-header-space") {
-                    HomeGreeting(Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 38.dp, bottom = 12.dp))
+                    HomeGreeting(userName, Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 38.dp, bottom = 12.dp))
                 }
                 item(key = "home-chips") {
                     HomeChips(
@@ -449,23 +451,33 @@ fun HomeScreen(
     }
 }
 
+/** What to call someone by: the first word of their account's name, or null without one worth saying. */
+internal fun firstName(name: String?): String? =
+    name?.trim()?.substringBefore(' ')?.takeIf { word -> word.length in 2..16 && word.all { it.isLetter() || it == '-' } }
+
 /** Good morning, afternoon or evening by the phone's own clock, kept right while the page is open. */
 @Composable
-private fun HomeGreeting(modifier: Modifier = Modifier) {
+private fun HomeGreeting(userName: String?, modifier: Modifier = Modifier) {
     val hour by produceState(LocalTime.now().hour) {
         while (true) {
             value = LocalTime.now().hour
             delay(60_000)
         }
     }
-    Text(
-        text = stringResource(greetingFor(hour)),
-        style = MaterialTheme.typography.headlineLarge,
-        color = MaterialTheme.colorScheme.onBackground,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier,
-    )
+    val greeting = stringResource(greetingFor(hour))
+    val name = firstName(userName)
+    Column(modifier) {
+        if (name != null) {
+            Text(greeting, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        }
+        Text(
+            text = if (name != null) stringResource(Res.string.greeting_name, name) else greeting,
+            style = MaterialTheme.typography.headlineLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 internal fun greetingFor(hour: Int): StringResource = when (hour) {

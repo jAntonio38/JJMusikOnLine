@@ -1,5 +1,6 @@
 package com.music.bitchord.auth
 
+import com.music.bitchord.ui.components.SignalLoader
 import android.annotation.SuppressLint
 import android.net.Uri
 import android.net.http.SslError
@@ -26,7 +27,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -620,7 +620,7 @@ fun QobuzLoginScreen(
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                        SignalLoader(modifier = Modifier.size(32.dp))
                         Spacer(Modifier.height(14.dp))
                         Text(
                             text = stringResource(R.string.qobuz_web_loading),

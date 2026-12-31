@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.SignalLoader
 import com.music.bitchord.ui.icons.SfIcons
 import android.content.Intent
 import android.text.format.DateFormat
@@ -44,7 +45,6 @@ import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -1116,7 +1116,7 @@ private fun PartyActivityList(entries: List<PartyActivity>) {
 
 @Composable
 private fun Spinner(modifier: Modifier = Modifier.size(18.dp)) {
-    CircularProgressIndicator(
+    SignalLoader(
         strokeWidth = 2.dp,
         color = MaterialTheme.colorScheme.primary,
         modifier = modifier,

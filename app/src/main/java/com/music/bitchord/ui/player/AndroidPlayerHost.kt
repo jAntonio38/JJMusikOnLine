@@ -95,6 +95,13 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
     override fun readVisualizerBass(): Float =
         com.music.bitchord.playback.audio.PosterSpectrumTap.readBass()
 
+    override fun setVisualizerDetailed(detailed: Boolean) {
+        com.music.bitchord.playback.audio.PosterSpectrumTap.detailed = detailed
+    }
+
+    override fun readVisualizerFine(out: FloatArray): Boolean =
+        com.music.bitchord.playback.audio.PosterSpectrumTap.readFine(out)
+
     override fun readVisualizerSub(): Float =
         com.music.bitchord.playback.audio.PosterSpectrumTap.readSub()
 
@@ -155,7 +162,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val showQueueHistory get() = AppSettings.showQueueHistory
         override val hideVolumeBar get() = AppSettings.hideVolumeBar
         override fun hideVolumeBarFor(layout: NowPlayingLayout) = when (layout) {
-            NowPlayingLayout.DEFAULT, NowPlayingLayout.SUBWOOFER -> AppSettings.hideVolumeBar
+            NowPlayingLayout.DEFAULT, NowPlayingLayout.SUBWOOFER, NowPlayingLayout.BARS, NowPlayingLayout.CIRCLE -> AppSettings.hideVolumeBar
             NowPlayingLayout.VINYL -> AppSettings.hideVinylVolumeBar
             NowPlayingLayout.POSTER -> AppSettings.hidePosterVolumeBar
             NowPlayingLayout.TAPE_DECK -> AppSettings.hideTapeDeckVolumeBar
@@ -176,7 +183,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val tapeDeckReelsLevel get() = AppSettings.tapeDeckReelsLevel
         override val playerTheme get() = AppSettings.playerTheme
         override fun playerThemeFor(layout: NowPlayingLayout) = when (layout) {
-            NowPlayingLayout.DEFAULT, NowPlayingLayout.SUBWOOFER -> AppSettings.playerTheme
+            NowPlayingLayout.DEFAULT, NowPlayingLayout.SUBWOOFER, NowPlayingLayout.BARS, NowPlayingLayout.CIRCLE -> AppSettings.playerTheme
             NowPlayingLayout.VINYL -> AppSettings.vinylPlayerTheme
             NowPlayingLayout.POSTER -> AppSettings.posterPlayerTheme
             NowPlayingLayout.TAPE_DECK -> AppSettings.tapeDeckPlayerTheme

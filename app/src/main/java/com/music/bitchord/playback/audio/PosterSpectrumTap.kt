@@ -17,9 +17,21 @@ object PosterSpectrumTap {
     @Volatile
     var autoSyncActive: Boolean = false
 
+    /** Whether the fine bands are wanted as well — see [HeardSpectrum.readFine]. */
+    @Volatile
+    var detailed: Boolean = false
+        set(value) {
+            field = value
+            audible?.detailed = value
+        }
+
     /** The readings of the output the listener can hear. */
     @Volatile
     var audible: HeardSpectrum? = null
+        set(value) {
+            field = value
+            value?.detailed = detailed
+        }
 
     val observing: Boolean get() = (active && uiForeground) || autoSyncActive
 
@@ -30,6 +42,9 @@ object PosterSpectrumTap {
 
     /** The bass being heard in 0..1, or -1f if unknown. */
     fun readBass(): Float = heard?.readBass() ?: -1f
+
+    /** Copies the fine bands being heard into [out], returning false if they are unknown. */
+    fun readFine(out: FloatArray): Boolean = heard?.readFine(out) ?: false
 
     /** The peak of the sub-bass being heard in 0..1, or -1f if unknown. */
     fun readSub(): Float = heard?.readSub() ?: -1f

@@ -1,5 +1,8 @@
 package com.music.bitchord.playback.audio
 
+import kotlin.math.max
+import kotlin.math.log10
+import kotlin.math.ceil
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -23,7 +26,7 @@ import kotlin.math.sqrt
 class HeardSpectrum {
     // ---- Analysis, playback thread only ----------------------------------------------------
 
-    private val ring = FloatArray(FFT_SIZE)
+    private val ring = FloatArray(RING_SIZE)
     private var ringPos = 0
     private val real = FloatArray(FFT_SIZE)
     private val imag = FloatArray(FFT_SIZE)
@@ -48,6 +51,18 @@ class HeardSpectrum {
     private val subLower = LowPass(q = 1.3066)
     private var subPeak = 0f
 
+    // The finer spectrum the Bars and Circle layouts draw: a longer window, worked out only while [detailed].
+    private val fineReal = FloatArray(RING_SIZE)
+    private val fineImag = FloatArray(RING_SIZE)
+    private val fineNow = FloatArray(FINE_COUNT)
+    private val fineEdge = FloatArray(FINE_COUNT + 1)
+    private val fineCentre = FloatArray(FINE_COUNT)
+    private val fineTilt = FloatArray(FINE_COUNT)
+
+    /** Whether [readFine] is wanted. */
+    @Volatile
+    var detailed = false
+
     // ---- Readings by stream time, guarded by [lock] ----------------------------------------
 
     private val lock = Any()
@@ -55,6 +70,8 @@ class HeardSpectrum {
     private val bass = FloatArray(HISTORY)
     private val sub = FloatArray(HISTORY)
     private val bands = FloatArray(HISTORY * BAND_COUNT)
+    private val fineBands = FloatArray(HISTORY * FINE_COUNT)
+    private val hasFine = BooleanArray(HISTORY)
     private var next = 0
     private var count = 0
     private var positionUs = 0L
@@ -70,7 +87,7 @@ class HeardSpectrum {
             for (channel in 0 until channelCount) sum += samples[index++]
             val mono = sum / channelCount
             ring[ringPos] = mono
-            ringPos = (ringPos + 1) and (FFT_SIZE - 1)
+            ringPos = (ringPos + 1) and (RING_SIZE - 1)
 
             val low = b0 * mono + z1
             z1 = 2.0 * b0 * mono - a1 * low + z2
@@ -121,6 +138,14 @@ class HeardSpectrum {
         true
     }
 
+    /** Copies the [FINE_COUNT] fine bands being heard into [out]; false when they are not known. */
+    fun readFine(out: FloatArray, nowNs: Long = System.nanoTime()): Boolean = synchronized(lock) {
+        val slot = heardSlot(nowNs)
+        if (slot < 0 || !hasFine[slot]) return false
+        System.arraycopy(fineBands, slot * FINE_COUNT, out, 0, minOf(out.size, FINE_COUNT))
+        true
+    }
+
     /** The bass being heard, 0..1, or -1 when nothing is known about this moment. */
     fun readBass(nowNs: Long = System.nanoTime()): Float = synchronized(lock) {
         val slot = heardSlot(nowNs)
@@ -161,16 +186,20 @@ class HeardSpectrum {
 
     private fun file(timeUs: Long) {
         for (i in 0 until FFT_SIZE) {
-            real[i] = ring[(ringPos + i) and (FFT_SIZE - 1)] * HANN[i]
+            real[i] = ring[(ringPos - FFT_SIZE + i + RING_SIZE) and (RING_SIZE - 1)] * HANN[i]
             imag[i] = 0f
         }
-        fft512(real, imag)
+        fft(real, imag)
+        val fine = detailed
+        if (fine) analyseFine()
         synchronized(lock) {
             // A timeline that steps back (audio replayed on another output) makes the later readings void.
             if (count > 0 && timeUs <= times[(next - 1 + HISTORY) % HISTORY]) count = 0
             times[next] = timeUs
             bass[next] = loudness(bassPeak)
             sub[next] = subPeak
+            hasFine[next] = fine
+            if (fine) System.arraycopy(fineNow, 0, fineBands, next * FINE_COUNT, FINE_COUNT)
             for (band in 0 until BAND_COUNT) {
                 var peak = 0f
                 for (bin in loBins[band]..hiBins[band]) {
@@ -204,6 +233,17 @@ class HeardSpectrum {
         subLower.tune(SUB_HZ, sampleRate)
 
         val nyquist = sampleRate * 0.5f
+        val fineTop = minOf(FINE_TOP_HZ, nyquist * 0.92f)
+        for (edge in 0..FINE_COUNT) {
+            val hz = FINE_LOW_HZ * (fineTop / FINE_LOW_HZ).toDouble().pow(edge.toDouble() / FINE_COUNT).toFloat()
+            fineEdge[edge] = (hz / sampleRate * RING_SIZE).coerceIn(0f, RING_SIZE / 2f - 2f)
+        }
+        for (band in 0 until FINE_COUNT) {
+            fineCentre[band] = sqrt(fineEdge[band] * fineEdge[band + 1])
+            // Music thins out toward the treble; leaning the scale the other way keeps the whole width in play.
+            val hz = fineCentre[band] * sampleRate / RING_SIZE
+            fineTilt[band] = TILT_DB_PER_OCTAVE * ln(hz / 100f).coerceAtLeast(0f) / ln(2f)
+        }
         val minHz = 45f
         val maxHz = minOf(14_000f, nyquist * 0.92f).coerceAtLeast(minHz * 2f)
         val ratio = (maxHz / minHz).toDouble()
@@ -216,8 +256,30 @@ class HeardSpectrum {
         }
     }
 
-    private fun fft512(re: FloatArray, im: FloatArray) {
-        val n = FFT_SIZE
+    /** The [FINE_COUNT] bands of the long window, in decibels, into [fineNow]. */
+    private fun analyseFine() {
+        for (i in 0 until RING_SIZE) {
+            fineReal[i] = ring[(ringPos + i) and (RING_SIZE - 1)] * FINE_HANN[i]
+            fineImag[i] = 0f
+        }
+        fft(fineReal, fineImag)
+        for (band in 0 until FINE_COUNT) {
+            // The lowest bands are narrower than one bin, so each also reads the line between its two neighbours.
+            val at = fineCentre[band]
+            val bin = at.toInt()
+            val part = at - bin
+            var peak = fineMagnitude(bin) * (1f - part) + fineMagnitude(bin + 1) * part
+            for (inside in ceil(fineEdge[band]).toInt()..fineEdge[band + 1].toInt()) peak = max(peak, fineMagnitude(inside))
+            val db = 20f * log10(max(peak, 1e-6f)) + fineTilt[band]
+            fineNow[band] = ((db - QUIET_DB) / -QUIET_DB).coerceIn(0f, 1f)
+        }
+    }
+
+    private fun fineMagnitude(bin: Int): Float =
+        sqrt(fineReal[bin] * fineReal[bin] + fineImag[bin] * fineImag[bin]) * FINE_NORM
+
+    private fun fft(re: FloatArray, im: FloatArray) {
+        val n = re.size
         var j = 0
         for (i in 1 until n) {
             var bit = n shr 1
@@ -291,6 +353,19 @@ class HeardSpectrum {
 
     companion object {
         const val BAND_COUNT = 24
+
+        /** How many bands [readFine] gives, evenly spaced to the ear from [FINE_LOW_HZ] to [FINE_TOP_HZ]. */
+        const val FINE_COUNT = 44
+        private const val FINE_LOW_HZ = 30f
+        private const val FINE_TOP_HZ = 14_000f
+        private const val TILT_DB_PER_OCTAVE = 3f
+
+        /** The foot of the fine bands' scale. */
+        private const val QUIET_DB = -54f
+
+        /** How much audio is kept, which is what the fine spectrum is read from. */
+        private const val RING_SIZE = 2048
+        private const val FINE_NORM = 1f / (RING_SIZE * 0.25f)
         private const val FFT_SIZE = 512
         private const val FFT_NORM = 1f / (FFT_SIZE * 0.25f)
 
@@ -311,6 +386,10 @@ class HeardSpectrum {
 
         private val HANN = FloatArray(FFT_SIZE) { i ->
             (0.5 * (1.0 - cos(2.0 * PI * i / (FFT_SIZE - 1)))).toFloat()
+        }
+
+        private val FINE_HANN = FloatArray(RING_SIZE) { i ->
+            (0.5 * (1.0 - cos(2.0 * PI * i / (RING_SIZE - 1)))).toFloat()
         }
 
         // A slight treble lift, so the upper bands stay lively.

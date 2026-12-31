@@ -64,6 +64,8 @@ fun nowPlayingLayoutLabel(layout: NowPlayingLayout): String = stringResource(
     when (layout) {
         NowPlayingLayout.DEFAULT -> Res.string.layout_default
         NowPlayingLayout.SUBWOOFER -> Res.string.layout_subwoofer
+        NowPlayingLayout.BARS -> Res.string.layout_bars
+        NowPlayingLayout.CIRCLE -> Res.string.layout_circle
         NowPlayingLayout.VINYL -> Res.string.layout_vinyl
         NowPlayingLayout.POSTER -> Res.string.layout_poster
         NowPlayingLayout.TAPE_DECK -> Res.string.layout_tape_deck
