@@ -61,7 +61,7 @@ object DownloadStore {
     private const val TAG = "BitChord"
 
     /** The subfolder of Music that everything lands in. */
-    const val FOLDER = "ReChord"
+    const val FOLDER = "JJMusikOn"
 
     private val relativePath: String get() = "${Environment.DIRECTORY_MUSIC ?: "Music"}/$FOLDER"
 
@@ -688,7 +688,7 @@ object DownloadStore {
             val rawTree = AppSettings.downloadFolderUri.value
             if (rawTree.isNullOrBlank() || !hasPersistedSafGrant(context, rawTree)) {
                 AppSettings.setDownloadSaveMode(DownloadSaveMode.MUSIC)
-                error("Picked download folder permission was lost — switched back to Music/ReChord. Tap retry to download.")
+                error("Picked download folder permission was lost — switched back to Music/JJMusikOn. Tap retry to download.")
             }
             if (!hasWritableSafPermission(context, rawTree)) {
                 error("Picked download folder is temporarily unavailable (check SD card or folder access) — tap retry when ready.")

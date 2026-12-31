@@ -17,7 +17,7 @@ object JellyfinConfig {
 
     const val BROWSE_ID = "local:jellyfin"
     const val SOURCE_NAME = "Jellyfin"
-    const val DEFAULT_CLIENT_NAME = "ReChord"
+    const val DEFAULT_CLIENT_NAME = "JJMusikOn"
     const val DEFAULT_DEVICE_NAME = "Android"
 
     private const val TICKS_PER_SECOND = 10_000_000L

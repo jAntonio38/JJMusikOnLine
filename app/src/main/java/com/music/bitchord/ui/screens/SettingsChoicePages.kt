@@ -308,7 +308,7 @@ internal fun SettingsCategoryList(localOnly: Boolean = false, onOpen: (SettingsC
 }
 
 private const val SUPPORT_DEVELOPER_URL = "https://buymeacoffee.com/dabestakoh"
-private const val REPO_URL = "https://github.com/dabestakoh/ReChord"
+private const val REPO_URL = "https://github.com/jAntonio38/JJMusikOnLine"
 private const val LICENSE_URL = "$REPO_URL/blob/main/LICENSE"
 private const val NOTICE_URL = "$REPO_URL/blob/main/NOTICE"
 
@@ -330,7 +330,7 @@ internal fun SettingsColophon(version: String, onOpenCredits: () -> Unit) {
     Text(
         text = buildAnnotatedString {
             val build = com.music.bitchord.BuildConfig.BUILD_NUMBER
-            append("ReChord $version${if (build.isEmpty()) "" else " (b$build)"}  ·  ")
+            append("JJMusikOn $version${if (build.isEmpty()) "" else " (b$build)"}  ·  ")
             withLink(LinkAnnotation.Url(REPO_URL, linkStyles, safeOpen)) { append("GitHub") }
             append("  ·  ")
             withLink(LinkAnnotation.Url(LICENSE_URL, linkStyles, safeOpen)) { append("GPL-3.0") }

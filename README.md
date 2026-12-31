@@ -1,3 +1,13 @@
+# JJMusikOn
+
+Versión personal y modificada de [ReChord](https://github.com/dabestakoh/ReChord), de [@dabestakoh](https://github.com/dabestakoh), que a su vez se basa en [BitChord](https://github.com/kushagrasinghx/BitChord), de Kushagra Singh. Cambian el nombre, los colores, la tipografía y el ícono. Se distribuye con la misma licencia, [GPL-3.0](LICENSE).
+
+No es un proyecto oficial de ReChord ni de BitChord: por favor, no les reportes a ellos los problemas de esta versión.
+
+Lo que sigue es el README original de ReChord.
+
+---
+
 <div align="center">
   <img src="docs/screenshots/rechord-banner.jpg" alt="ReChord" width="880" />
   <p>

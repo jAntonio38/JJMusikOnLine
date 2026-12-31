@@ -105,7 +105,7 @@ data class IosMenuColors(
 
 private val DarkMenu = IosMenuColors(
     dark = true,
-    fill = Color(0xFF1C1C1E),
+    fill = Color(0xFF17213C),
     rim = Color.White.copy(alpha = 0.10f),
     // Below full strength for [additiveChrome], which both panels draw their
     // rows through here: solid white would stay solid white under it.

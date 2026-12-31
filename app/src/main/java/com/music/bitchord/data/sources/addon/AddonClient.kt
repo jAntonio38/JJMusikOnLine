@@ -102,7 +102,7 @@ class AddonClient internal constructor(
             }
             if (!manifest.isPlayable) {
                 val declared = manifest.resources.joinToString(", ")
-                throw AddonException("This addon declares $declared — ReChord needs search")
+                throw AddonException("This addon declares $declared — JJMusikOn needs search")
             }
             manifest
         }.recoverCatching { failure ->
@@ -351,7 +351,7 @@ class AddonClient internal constructor(
                 val waitMs = until - monotonicNowMs()
                 if (waitMs <= 0L) break
                 if (waitMs > MAX_CALL_WAIT_MS) {
-                    throw AddonUnavailable("This addon is rate limiting ReChord")
+                    throw AddonUnavailable("This addon is rate limiting JJMusikOn")
                 }
                 delay(waitMs)
             }
@@ -382,7 +382,7 @@ class AddonClient internal constructor(
                         val backoff = retryAfterMs(response.header("Retry-After"), attempt)
                         if (attempt >= MAX_RETRIES) {
                             recordQuietUntil(backoff)
-                            throw AddonUnavailable("This addon is rate limiting ReChord")
+                            throw AddonUnavailable("This addon is rate limiting JJMusikOn")
                         }
                         backoff
                     }
@@ -562,7 +562,7 @@ class AddonClient internal constructor(
         private const val BACKOFF_CAP_MS = 60_000L
         private const val MAX_CALL_WAIT_MS = 8_000L
 
-        private val USER_AGENT = "ReChord/v${com.music.bitchord.BuildConfig.VERSION_NAME}"
+        private val USER_AGENT = "JJMusikOn/v${com.music.bitchord.BuildConfig.VERSION_NAME}"
 
         /**
          * What [probeSearch] asks for. Deliberately an ordinary word rather

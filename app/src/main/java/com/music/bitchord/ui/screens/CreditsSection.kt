@@ -15,6 +15,12 @@ private val CREDIT_DIVIDER_INSET = 18.dp
 
 private val FOUNDATION_CREDITS = listOf(
     CreditEntry(
+        title = "ReChord",
+        license = "GPL-3.0",
+        description = "JJMusikOn is a modified version of ReChord by @dabestakoh and contributors: new name, colours, typefaces and icon. It is an independent build, not supported by ReChord.",
+        url = "https://github.com/dabestakoh/ReChord",
+    ),
+    CreditEntry(
         title = "BitChord",
         license = "GPL-3.0",
         description = "Built on BitChord by Kushagra Singh (@kushagrasinghx) and contributors, including the upstream Android TV module by Nithyanantha. ReChord is a modified derivative work maintained in 2026 by @dabestakoh and contributors under GNU GPL-3.0.",
@@ -132,6 +138,12 @@ private val NATIVE_AND_ASSET_CREDITS = listOf(
         url = "https://github.com/binimum/am-lyrics",
     ),
     CreditEntry(
+        title = "Sora & Figtree Fonts",
+        license = "SIL OFL 1.1",
+        description = "The app's typefaces, by The Sora Project Authors and The Figtree Project Authors.",
+        url = null,
+    ),
+    CreditEntry(
         title = "Vazirmatn Font",
         license = "SIL OFL 1.1",
         description = "Open-source typeface bundled for Persian and Arabic script support.",
@@ -141,22 +153,22 @@ private val NATIVE_AND_ASSET_CREDITS = listOf(
 
 private val LICENSE_AND_SOURCE_CREDITS = listOf(
     CreditEntry(
-        title = "ReChord Source Code",
+        title = "JJMusikOn Source Code",
         license = "GPL-3.0",
         description = "Complete Corresponding Source freely available on GitHub.",
-        url = "https://github.com/dabestakoh/ReChord",
+        url = "https://github.com/jAntonio38/JJMusikOnLine",
     ),
     CreditEntry(
         title = "GNU General Public License v3.0",
         license = null,
         description = "Read the full GPL-3.0 license text.",
-        url = "https://github.com/dabestakoh/ReChord/blob/main/LICENSE",
+        url = "https://github.com/jAntonio38/JJMusikOnLine/blob/main/LICENSE",
     ),
     CreditEntry(
         title = "Full NOTICE File",
         license = null,
         description = "Detailed third-party copyright and license notices.",
-        url = "https://github.com/dabestakoh/ReChord/blob/main/NOTICE",
+        url = "https://github.com/jAntonio38/JJMusikOnLine/blob/main/NOTICE",
     ),
 )
 
@@ -173,7 +185,7 @@ internal fun CreditsSection() {
         header = "License & source code",
         entries = LICENSE_AND_SOURCE_CREDITS,
         onOpenUrl = safeOpen,
-        footer = "ReChord is free software licensed under GNU GPL-3.0, provided \"as is\" without warranty of any kind. Not affiliated with YouTube, Google, Spotify, Apple, or Qobuz.",
+        footer = "JJMusikOn is free software licensed under GNU GPL-3.0, provided \"as is\" without warranty of any kind. Not affiliated with YouTube, Google, Spotify, Apple, or Qobuz.",
     )
 }
 

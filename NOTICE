@@ -1,3 +1,14 @@
+JJMusikOn is a modified version of ReChord (https://github.com/dabestakoh/ReChord),
+changed from December 2026: new name, package, colours, typefaces, icon and
+update source. It is distributed under the same GNU GPL-3.0 license, and is not
+affiliated with or supported by the ReChord or BitChord projects. The notices
+below are ReChord's own and still apply.
+
+Bundled typefaces, SIL Open Font License 1.1 (app/src/main/assets/licenses/):
+  - Sora: Copyright 2019 The Sora Project Authors (https://github.com/sora-xor/sora-font)
+  - Figtree: Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
+
+================================================================================
 ReChord is licensed under the GNU General Public License v3.0 (GPL-3.0).
 See LICENSE for the full license text.
 

@@ -155,7 +155,7 @@ jobs:
               head -n1 | tr '[:upper:]' '[:lower:]' | tr -d ':')"
             if [ "$signer" != "$expected" ]; then echo "::error::Signing mismatch: $apk"; exit 1; fi
             info="$("$tools/aapt" dump badging "$apk")"
-            grep -q "package: name='com.music.rechord' " <<< "$info"
+            grep -q "package: name='com.jjmusikon.app' " <<< "$info"
             grep -Fq "versionCode='$RECHORD_VERSION_CODE'" <<< "$info"
             grep -Fq "versionName='$RECHORD_VERSION'" <<< "$info"
             # Settings only offers the watch app when the phone APK carries it, and
@@ -174,7 +174,7 @@ jobs:
               head -n1 | tr '[:upper:]' '[:lower:]' | tr -d ':')"
             if [ "$wear_signer" != "$expected" ]; then echo "::error::Watch app signing mismatch: $apk"; exit 1; fi
             wear_info="$("$tools/aapt" dump badging "$wear_apk")"
-            grep -q "package: name='com.music.rechord' " <<< "$wear_info"
+            grep -q "package: name='com.jjmusikon.app' " <<< "$wear_info"
             grep -Fq "versionCode='$RECHORD_VERSION_CODE'" <<< "$wear_info"
             grep -Fq "versionName='$RECHORD_VERSION'" <<< "$wear_info"
             name="$(basename "$apk")"
@@ -185,7 +185,7 @@ jobs:
               *x86*) suffix="_x86" ;;
               *) suffix="" ;;
             esac
-            target="release-assets/ReChord-$RECHORD_TAG$suffix.apk"
+            target="release-assets/JJMusikOn-$RECHORD_TAG$suffix.apk"
             if [ -e "$target" ]; then echo "::error::Duplicate APK asset: $target"; exit 1; fi
             cp "$apk" "$target"
             echo "Verified: $target"
@@ -232,7 +232,7 @@ jobs:
           trap 'rm -f "$release_notes"' EXIT
           cat "$notes" > "$release_notes"
           if ! grep -Fq "Which APK" "$release_notes"; then
-            printf '\n## Which APK should I download?\n\nRequires **Android 8.0 or newer**:\n- **Modern Android phones & tablets:** `ReChord-%s_arm64-v8a.apk`\n- **Older 32-bit Android phones:** `ReChord-%s_armeabi-v7a.apk`\n- **Not sure:** `ReChord-%s.apk` (Universal)\n- **Android TV / Google TV:** `ReChordTV-%s.apk`\n' \
+            printf '\n## Which APK should I download?\n\nRequires **Android 8.0 or newer**:\n- **Modern Android phones & tablets:** `JJMusikOn-%s_arm64-v8a.apk`\n- **Older 32-bit Android phones:** `JJMusikOn-%s_armeabi-v7a.apk`\n- **Not sure:** `JJMusikOn-%s.apk` (Universal)\n- **Android TV / Google TV:** `ReChordTV-%s.apk`\n' \
               "$RECHORD_TAG" "$RECHORD_TAG" "$RECHORD_TAG" "$RECHORD_TAG" >> "$release_notes"
           fi
           if ! grep -Fq "GNU GPL-3.0" "$release_notes"; then

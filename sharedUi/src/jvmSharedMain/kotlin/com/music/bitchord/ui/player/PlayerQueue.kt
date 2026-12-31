@@ -1030,7 +1030,7 @@ private fun AutoplayModeHeaderPill(
     val familiarLabel = stringResource(Res.string.autoplay_mode_familiar)
     val discoveryLabel = stringResource(Res.string.autoplay_mode_discovery)
     val shape = RoundedCornerShape(percent = 50)
-    val trackColor = if (reduceDynamicBlur) Color(0xFF242426) else Color.White.copy(alpha = 0.10f)
+    val trackColor = if (reduceDynamicBlur) Color(0xFF1D2847) else Color.White.copy(alpha = 0.10f)
     val activeColor = if (reduceDynamicBlur) Color(0xFF3A3A3E) else Color.White.copy(alpha = 0.22f)
     val borderMod = if (reduceDynamicBlur) {
         Modifier

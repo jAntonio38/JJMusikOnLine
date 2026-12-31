@@ -25,144 +25,121 @@ import com.music.bitchord.data.settings.AppFont
 // spots (Replay's rank badge) that want that specific red regardless of theme.
 val AccentRed = Color(0xFFFA2D48)
 
+/** The signal gradient's two ends: cyan where it starts, violet where it lands. */
+val SignalCyan = Color(0xFF2EE6F0)
+val SignalViolet = Color(0xFF7C5CFF)
+
+/** The dark theme's page, a blue-black night. Also the window background in colors.xml. */
+private val Night = Color(0xFF070A14)
+
 private val DarkColors = darkColorScheme(
-    primary = Color.White,
-    onPrimary = Color.Black,
-    primaryContainer = Color(0xFF2C2C2E),
-    onPrimaryContainer = Color.White,
-    secondary = Color(0xFFD1D1D6),
-    onSecondary = Color.Black,
-    secondaryContainer = Color(0xFF242426),
-    onSecondaryContainer = Color.White,
-    tertiary = Color(0xFFAEAEB2),
-    onTertiary = Color.Black,
-    tertiaryContainer = Color(0xFF1C1C1E),
-    onTertiaryContainer = Color.White,
-    background = Color.Black,
-    onBackground = Color.White,
-    surface = Color(0xFF0D0D0F),
-    onSurface = Color.White,
-    surfaceVariant = Color(0xFF1C1C1E),
-    onSurfaceVariant = Color(0xFF8E8E93),
-    surfaceContainerLowest = Color.Black,
-    surfaceContainerLow = Color(0xFF0D0D0F),
-    surfaceContainer = Color(0xFF141416),
-    surfaceContainerHigh = Color(0xFF1C1C1E),
-    surfaceContainerHighest = Color(0xFF242426),
-    outline = Color(0xFF2C2C2E),
+    primary = SignalCyan,
+    onPrimary = Color(0xFF04101C),
+    primaryContainer = Color(0xFF133A4A),
+    onPrimaryContainer = Color(0xFF7EEAF2),
+    inversePrimary = Color(0xFF06707F),
+    secondary = Color(0xFFB7A8FF),
+    onSecondary = Color(0xFF150C3A),
+    secondaryContainer = Color(0xFF2A2358),
+    onSecondaryContainer = Color(0xFFE4DEFF),
+    tertiary = Color(0xFF7EEAF2),
+    onTertiary = Color(0xFF04101C),
+    tertiaryContainer = Color(0xFF17213C),
+    onTertiaryContainer = Color(0xFFEAF2FF),
+    background = Night,
+    onBackground = Color(0xFFEAF2FF),
+    surface = Color(0xFF0C1120),
+    onSurface = Color(0xFFEAF2FF),
+    surfaceTint = SignalCyan,
+    surfaceVariant = Color(0xFF17213C),
+    onSurfaceVariant = Color(0xFF93A3C4),
+    surfaceDim = Night,
+    surfaceBright = Color(0xFF243152),
+    surfaceContainerLowest = Night,
+    surfaceContainerLow = Color(0xFF10172B),
+    surfaceContainer = Color(0xFF121A2E),
+    surfaceContainerHigh = Color(0xFF17213C),
+    surfaceContainerHighest = Color(0xFF1D2847),
+    outline = Color(0xFF2B3859),
+    outlineVariant = Color(0xFF1F2A47),
 )
 
-// Pure black on OLED panels while preserving readable outlines and on-surface text.
+// Pure black pages on OLED panels; cards keep their night blue so they still read as cards.
 private val AmoledColors = DarkColors.copy(
+    background = Color.Black,
     surface = Color.Black,
-    surfaceVariant = Color.Black,
-    surfaceContainer = Color.Black,
-    surfaceContainerLow = Color.Black,
-    surfaceContainerLowest = Color.Black,
-    surfaceContainerHigh = Color.Black,
-    surfaceContainerHighest = Color.Black,
     surfaceDim = Color.Black,
-    surfaceBright = Color.Black,
+    surfaceContainerLowest = Color.Black,
 )
 
 private val LightColors = lightColorScheme(
-    primary = Color.Black,
+    primary = Color(0xFF06707F),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFE5E5EA),
-    onPrimaryContainer = Color.Black,
-    secondary = Color(0xFF3A3A3C),
+    primaryContainer = Color(0xFFCDEFF4),
+    onPrimaryContainer = Color(0xFF04363F),
+    inversePrimary = SignalCyan,
+    secondary = Color(0xFF5B3FE0),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFECECF0),
-    onSecondaryContainer = Color.Black,
-    tertiary = Color(0xFF636366),
+    secondaryContainer = Color(0xFFE4DEFF),
+    onSecondaryContainer = Color(0xFF24127A),
+    tertiary = Color(0xFF53617F),
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFF2F2F7),
-    onTertiaryContainer = Color.Black,
-    background = Color.White,
-    onBackground = Color.Black,
-    surface = Color(0xFFF7F7F9),
-    onSurface = Color.Black,
-    surfaceVariant = Color(0xFFF2F2F7),
-    onSurfaceVariant = Color(0xFF6E6E73),
+    tertiaryContainer = Color(0xFFE6EDFB),
+    onTertiaryContainer = Color(0xFF0B1326),
+    background = Color(0xFFF3F7FF),
+    onBackground = Color(0xFF0B1326),
+    surface = Color.White,
+    onSurface = Color(0xFF0B1326),
+    surfaceTint = Color(0xFF06707F),
+    surfaceVariant = Color(0xFFE6EDFB),
+    onSurfaceVariant = Color(0xFF53617F),
+    surfaceDim = Color(0xFFD9E2F3),
+    surfaceBright = Color.White,
     surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFF7F7F9),
-    surfaceContainer = Color(0xFFF2F2F7),
-    surfaceContainerHigh = Color(0xFFECECF0),
-    surfaceContainerHighest = Color(0xFFE5E5EA),
-    outline = Color(0xFFE5E5EA),
+    surfaceContainerLow = Color(0xFFF7FAFF),
+    surfaceContainer = Color(0xFFEDF2FD),
+    surfaceContainerHigh = Color(0xFFE6EDFB),
+    surfaceContainerHighest = Color(0xFFDDE6F7),
+    outline = Color(0xFFC3CFE6),
+    outlineVariant = Color(0xFFDDE6F7),
 )
 
-/**
- * SF Pro Display, the face Apple Music itself is set in, drawn one weight
- * lighter than it is asked for.
- *
- * Measured against Apple Music's own screens, every weight here came out a
- * cut heavier than the same text there: its titles are Semibold where these
- * asked for Bold, its metadata Medium where these asked for Semibold. The
- * shift is made once, in the family, so it reaches the type scale and every
- * weight set in place alike and keeps the steps between them: Heavy draws
- * Bold, Bold draws Semibold, Semibold draws Medium, Medium draws Regular.
- * Regular stays Regular — no lighter cut is bundled, and Apple's body text is
- * Regular too. A FontWeight in this app therefore names the step it sits at in
- * the scale, not the cut it draws.
- *
- * Compose synthesises nothing, so a weight outside these falls back to the
- * nearest one listed.
- */
-val SFProDisplay = FontFamily(
-    Font(R.font.sf_pro_display_regular, FontWeight.W400),
-    Font(R.font.sf_pro_display_regular, FontWeight.W500),
-    Font(R.font.sf_pro_display_medium, FontWeight.W600),
-    Font(R.font.sf_pro_display_semibold, FontWeight.W700),
-    Font(R.font.sf_pro_display_bold, FontWeight.W800),
+/** Figtree: everything that is read rather than announced. */
+val AppTextFamily = FontFamily(
+    Font(R.font.figtree_regular, FontWeight.W400),
+    Font(R.font.figtree_medium, FontWeight.W500),
+    Font(R.font.figtree_semibold, FontWeight.W600),
+    Font(R.font.figtree_bold, FontWeight.W700),
 )
 
-/*
- * Letter spacing measured off Apple Music's own screens: the spacing the
- * bundled Display cut needs, at the weight it draws, to set a line to the
- * width Apple sets it. Apple sets text under 20pt in SF Pro Text, which is
- * spaced looser than Display, so the small sizes open up — about +0.25 to
- * +0.4 at 12 to 14 — and the spacing closes as the size grows, to just under
- * nothing for semibold titles at 18 to 24. The large titles had nothing to
- * measure against and follow the same trend.
- */
-private val BitChordTypography = Typography(
-    displayLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 34.sp, letterSpacing = (-0.5).sp),
-    headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 30.sp, letterSpacing = (-0.4).sp),
-    headlineMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 22.sp, letterSpacing = (-0.25).sp),
-    titleLarge = TextStyle(fontWeight = FontWeight.W700, fontSize = 20.sp, letterSpacing = (-0.2).sp),
-    titleMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 16.sp, letterSpacing = 0.05.sp),
-    bodyLarge = TextStyle(fontWeight = FontWeight.W400, fontSize = 16.sp, letterSpacing = 0.2.sp),
-    bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp, letterSpacing = 0.3.sp),
-    labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 12.sp, letterSpacing = 0.25.sp),
-    labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.sp, letterSpacing = 0.3.sp),
-).withFamily(SFProDisplay)
-
-/**
- * SF Pro Display as the app first shipped it, before [SFProDisplay] moved every
- * weight a cut lighter: each weight draws its own cut, Heavy included. Kept for
- * [AppFont.LEGACY].
- */
-val SFProDisplayLegacy = FontFamily(
-    Font(R.font.sf_pro_display_regular, FontWeight.W400),
-    Font(R.font.sf_pro_display_medium, FontWeight.W500),
-    Font(R.font.sf_pro_display_semibold, FontWeight.W600),
-    Font(R.font.sf_pro_display_bold, FontWeight.W700),
-    Font(R.font.sf_pro_display_heavy, FontWeight.W800),
+/** Sora: page and section titles. Wider than Figtree, hence the tighter spacing it is set with. */
+val AppTitleFamily = FontFamily(
+    Font(R.font.sora_semibold, FontWeight.W600),
+    Font(R.font.sora_bold, FontWeight.W700),
 )
 
-// Heavy, tight typography — the original scale [AppFont.LEGACY] restores.
-private val LegacyTypography = Typography(
-    displayLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 34.sp, letterSpacing = (-0.8).sp),
-    headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 30.sp, letterSpacing = (-0.7).sp),
-    headlineMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 22.sp, letterSpacing = (-0.4).sp),
-    titleLarge = TextStyle(fontWeight = FontWeight.W700, fontSize = 20.sp, letterSpacing = (-0.3).sp),
-    titleMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 16.sp, letterSpacing = (-0.2).sp),
+private val TextTypography = Typography(
+    displayLarge = TextStyle(fontWeight = FontWeight.W700, fontSize = 32.sp, letterSpacing = (-0.5).sp),
+    headlineLarge = TextStyle(fontWeight = FontWeight.W700, fontSize = 27.sp, letterSpacing = (-0.5).sp),
+    headlineMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 21.sp, letterSpacing = (-0.4).sp),
+    titleLarge = TextStyle(fontWeight = FontWeight.W600, fontSize = 19.sp, letterSpacing = (-0.3).sp),
+    titleMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 16.sp),
     bodyLarge = TextStyle(fontWeight = FontWeight.W400, fontSize = 16.sp),
     bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp),
     labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 12.sp),
     labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.sp),
-).withFamily(SFProDisplayLegacy)
+).withFamily(AppTextFamily)
+
+/** The scale the app ships with: Sora for titles over Figtree for the rest. */
+private val SignalTypography = TextTypography.copy(
+    displayLarge = TextTypography.displayLarge.copy(fontFamily = AppTitleFamily),
+    displayMedium = TextTypography.displayMedium.copy(fontFamily = AppTitleFamily),
+    displaySmall = TextTypography.displaySmall.copy(fontFamily = AppTitleFamily),
+    headlineLarge = TextTypography.headlineLarge.copy(fontFamily = AppTitleFamily),
+    headlineMedium = TextTypography.headlineMedium.copy(fontFamily = AppTitleFamily),
+    headlineSmall = TextTypography.headlineSmall.copy(fontFamily = AppTitleFamily),
+    titleLarge = TextTypography.titleLarge.copy(fontFamily = AppTitleFamily),
+)
 
 /** Applies [family] to every style in the scale, so nothing is left on Roboto. */
 private fun Typography.withFamily(family: FontFamily) = Typography(
@@ -194,8 +171,9 @@ fun BitChordTheme(
     MaterialTheme(
         colorScheme = scheme,
         typography = when (font) {
-            AppFont.DEFAULT -> BitChordTypography
-            AppFont.LEGACY -> LegacyTypography
+            AppFont.DEFAULT -> SignalTypography
+            // Figtree throughout, for whoever finds Sora too wide.
+            AppFont.LEGACY -> TextTypography
         },
     ) {
         CompositionLocalProvider(LocalContentColor provides scheme.onBackground) {

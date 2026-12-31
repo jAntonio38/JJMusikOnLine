@@ -300,15 +300,15 @@ private fun DacVolumeHudOverlay(
                 .clip(RoundedCornerShape(percent = 50))
                 .then(
                     if (reduceBlur || hazeState == null) {
-                        Modifier.background(Color(0xFF1C1C1E).copy(alpha = 0.86f))
+                        Modifier.background(Color(0xFF17213C).copy(alpha = 0.86f))
                     } else {
                         // Translucent dark frost that stays high-contrast in both Light and Dark themes.
                         Modifier
                             .optimizedHazeEffect(
                                 state = hazeState,
-                                style = HazeMaterials.ultraThin(Color(0xFF1C1C1E)),
+                                style = HazeMaterials.ultraThin(Color(0xFF17213C)),
                             )
-                            .background(Color(0xFF1C1C1E).copy(alpha = 0.45f))
+                            .background(Color(0xFF17213C).copy(alpha = 0.45f))
                     },
                 )
                 .border(0.75.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(percent = 50))

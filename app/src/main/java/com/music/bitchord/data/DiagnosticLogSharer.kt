@@ -1231,7 +1231,7 @@ internal object DiagnosticLogSharer {
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
                 connection.setRequestProperty("Accept", "application/json")
-                connection.setRequestProperty("User-Agent", "ReChord/${BuildConfig.VERSION_NAME}")
+                connection.setRequestProperty("User-Agent", "JJMusikOn/${BuildConfig.VERSION_NAME}")
                 connection.setFixedLengthStreamingMode(payload.size)
                 connection.outputStream.use { it.write(payload) }
                 val status = connection.responseCode
@@ -1267,7 +1267,7 @@ internal object DiagnosticLogSharer {
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
                 connection.setRequestProperty("Accept", "application/json")
-                connection.setRequestProperty("User-Agent", "ReChord/${BuildConfig.VERSION_NAME}")
+                connection.setRequestProperty("User-Agent", "JJMusikOn/${BuildConfig.VERSION_NAME}")
                 connection.setFixedLengthStreamingMode(contentLength)
                 connection.outputStream.use { out ->
                     writeMultipartBody(out, boundary, metadataBytes, reportBytes, attachments)

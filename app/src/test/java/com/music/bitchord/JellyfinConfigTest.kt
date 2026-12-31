@@ -89,7 +89,7 @@ class JellyfinConfigTest {
             token = "tok\"2\r",
         )
         assertEquals(
-            "MediaBrowser Client=\"ReChord\", Device=\"Android\", DeviceId=\"dev1\", Version=\"1.0\", Token=\"tok2\"",
+            "MediaBrowser Client=\"JJMusikOn\", Device=\"Android\", DeviceId=\"dev1\", Version=\"1.0\", Token=\"tok2\"",
             header,
         )
     }

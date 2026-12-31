@@ -329,7 +329,7 @@ object TrackLog {
         elsewhere: Int,
         clock: SimpleDateFormat,
     ) = buildString {
-        appendLine("ReChord log — ${song.title} — ${song.artist}")
+        appendLine("JJMusikOn log — ${song.title} — ${song.artist}")
         appendLine("id=${song.videoId} duration=${song.durationText ?: "?"} album=${song.albumName ?: "?"}")
         appendLine("playing: ${stats.describe()}")
         sourcesLine()?.let(::appendLine)

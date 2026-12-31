@@ -319,7 +319,7 @@ val newPipeExtractorStripped = tasks.register<org.gradle.api.tasks.bundling.Jar>
 val usbdacVersion = "0.2.6"
 val usbdacSha256 = "2bbce2fd2053e10df6a673b798245039d3b5f4285d6eaa58a99a50fe860b8fd5"
 val usbdacUrl = "https://github.com/johnneerdael/usbdac/releases/download/v$usbdacVersion/usbdac-$usbdacVersion.aar"
-val usbdacAar: File = run {
+val usbdacAar: File? = run {
     fun sha256Of(f: File): String {
         val digest = MessageDigest.getInstance("SHA-256")
         FileInputStream(f).use { input ->
@@ -351,6 +351,11 @@ val usbdacAar: File = run {
             }
             try {
                 val status = conn.responseCode
+                if (status == HttpURLConnection.HTTP_NOT_FOUND) {
+                    logger.warn("usbdac-$usbdacVersion.aar is no longer published: building without Direct USB.")
+                    temp.delete()
+                    return@run null
+                }
                 if (status != HttpURLConnection.HTTP_OK) {
                     throw GradleException("Failed to download usbdac-$usbdacVersion.aar (HTTP $status) from $usbdacUrl")
                 }
@@ -390,10 +395,15 @@ val usbdacAar: File = run {
     target
 }
 
+// See app/build.gradle.kts: without the driver the app offers no Direct USB.
+if (usbdacAar == null) {
+    android.sourceSets.getByName("main").java.srcDir("../app/src/noUsbdac/java")
+}
+
 dependencies {
     implementation(project(":shared"))
     implementation(project(":sharedUi"))
-    implementation(files(usbdacAar))
+    usbdacAar?.let { implementation(files(it)) }
 
     // ---- Compose (Material 3) ----
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")

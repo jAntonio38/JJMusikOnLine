@@ -517,7 +517,7 @@ private const val TILE_VEIL_FALLBACK_ALPHA = 0.38f
 /** The mark's width against the tile's. */
 private const val TILE_LOGO_FRACTION = 0.42f
 
-/** ReChord's ic_logo viewport is 256 x 256 (square). */
+/** ic_logo's viewport is square. */
 private const val LOGO_ASPECT = 1f
 
 /** One fixed width on every screen; about one and a half Home cards. */

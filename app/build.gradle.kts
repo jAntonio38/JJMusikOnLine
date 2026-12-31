@@ -58,7 +58,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.music.rechord"
+        applicationId = "com.jjmusikon.app"
         // 26 keeps reach wide; real-time blur (RenderEffect) kicks in on API 31+,
         // Haze falls back to a translucent scrim below that.
         minSdk = 26
@@ -88,7 +88,7 @@ android {
         // Which release assets are this app's: the phone and TV APKs ship in
         // the same GitHub release, told apart by file name. See
         // AppUpdateChecker.apkAssetUrl.
-        buildConfigField("String", "UPDATE_APK_PREFIX", "\"ReChord-\"")
+        buildConfigField("String", "UPDATE_APK_PREFIX", "\"JJMusikOn-\"")
         // Set by the Preview CI to the run number so a tester can tell builds
         // apart; empty for every other build. Not part of versionName.
         buildConfigField("String", "BUILD_NUMBER", "\"${providers.gradleProperty("bitchord.buildNumber").orNull.orEmpty().filter { it.isDigit() }}\"")
@@ -134,8 +134,8 @@ android {
     productFlavors {
         create("dev") {
             dimension = "env"
-            applicationId = "com.rechord.preview"
-            resValue("string", "app_name", "ReChord Preview")
+            applicationId = "com.jjmusikon.preview"
+            resValue("string", "app_name", "JJMusikOn Preview")
         }
         create("prod") {
             dimension = "env"
@@ -324,11 +324,15 @@ val newPipeExtractorStripped = tasks.register<org.gradle.api.tasks.bundling.Jar>
  * optional `app/libs/usbdac-0.2.6.aar`) and verified against the official
  * v0.2.6 SHA256SUMS digest. Offline builds reuse the cached copy without
  * network access.
+ *
+ * Null when it cannot be had: the project's GitHub page was taken down in late 2026.
+ * The app then compiles against src/noUsbdac and simply offers no Direct USB. A file
+ * with the wrong digest still fails the build.
  */
 val usbdacVersion = "0.2.6"
 val usbdacSha256 = "2bbce2fd2053e10df6a673b798245039d3b5f4285d6eaa58a99a50fe860b8fd5"
 val usbdacUrl = "https://github.com/johnneerdael/usbdac/releases/download/v$usbdacVersion/usbdac-$usbdacVersion.aar"
-val usbdacAar: File = run {
+val usbdacAar: File? = run {
     fun sha256Of(file: File): String {
         val digest = MessageDigest.getInstance("SHA-256")
         FileInputStream(file).use { input ->
@@ -360,6 +364,11 @@ val usbdacAar: File = run {
             }
             try {
                 val status = conn.responseCode
+                if (status == HttpURLConnection.HTTP_NOT_FOUND) {
+                    logger.warn("usbdac-$usbdacVersion.aar is no longer published: building without Direct USB.")
+                    temp.delete()
+                    return@run null
+                }
                 if (status != HttpURLConnection.HTTP_OK) {
                     throw GradleException("Failed to download usbdac-$usbdacVersion.aar (HTTP $status) from $usbdacUrl")
                 }
@@ -399,11 +408,19 @@ val usbdacAar: File = run {
     target
 }
 
+if (usbdacAar == null) {
+    android.sourceSets.getByName("main").java.srcDir("src/noUsbdac/java")
+    // These test the app against the real driver's own types and values.
+    tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+        if ("UnitTest" in name) exclude("**/UsbdacSessionHostTest.kt", "**/UsbdacTelemetryTest.kt")
+    }
+}
+
 dependencies {
     implementation(project(":shared"))
     implementation(project(":sharedUi"))
     // Direct USB DAC core (Rust usbdac-core + Kotlin SDK; GPL-3.0-only).
-    implementation(files(usbdacAar))
+    usbdacAar?.let { implementation(files(it)) }
 
     // ---- Compose (Material 3) ----
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
@@ -622,10 +639,10 @@ val verifyDevInstall = tasks.register("verifyDevInstall") {
             .drop(1)
             .mapNotNull { line -> line.split('\t').takeIf { it.size == 2 && it[1] == "device" }?.get(0) }
         serials.forEach { serial ->
-            logger.lifecycle("verifyDevInstall: compiling com.rechord.preview on $serial")
+            logger.lifecycle("verifyDevInstall: compiling com.jjmusikon.preview on $serial")
             ProcessBuilder(
                 adbPath, "-s", serial, "shell", "cmd", "package", "compile",
-                "-m", "verify", "-f", "com.rechord.preview",
+                "-m", "verify", "-f", "com.jjmusikon.preview",
             ).inheritIO().start().waitFor()
         }
     }

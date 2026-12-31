@@ -56,7 +56,7 @@ sealed interface DetectedFormat {
 internal fun cleartextAddonRefusal(url: String, cleartextAllowed: Boolean): String? {
     val parsed = url.toHttpUrlOrNull() ?: return null
     if (!cleartextAllowed && parsed.scheme == "http") {
-        return "ReChord requires an HTTPS addon address (plain HTTP is allowed on localhost or local networks such as 192.168.x.x)"
+        return "JJMusikOn requires an HTTPS addon address (plain HTTP is allowed on localhost or local networks such as 192.168.x.x)"
     }
     return null
 }
@@ -102,7 +102,7 @@ object SourceFormats {
         val url = AddonUrlCodec.resolve(rawUrl).trim().trimEnd('/')
         if (url.toHttpUrlOrNull() == null) {
             return@withContext Result.success(
-                DetectedFormat.Unsupported("That is not a web address ReChord can open"),
+                DetectedFormat.Unsupported("That is not a web address JJMusikOn can open"),
             )
         }
         cleartextAddonRefusal(url, cleartextAllowed = cleartextAllowed(url))?.let { refusal ->
@@ -161,7 +161,7 @@ object SourceFormats {
 
         val obj = root as? JsonObject
             ?: return DetectedFormat.Unsupported(
-                "That JSON is a list, and every format ReChord reads is an object",
+                "That JSON is a list, and every format JJMusikOn reads is an object",
             )
 
         // 1. A module index: JS plugins filed under "category:*" keys. First
@@ -197,7 +197,7 @@ object SourceFormats {
             if (manifest.resources.isNotEmpty() && !manifest.declares("search")) {
                 val declared = manifest.resources.joinToString(", ")
                 return DetectedFormat.Unsupported(
-                    "This addon declares $declared — ReChord needs search",
+                    "This addon declares $declared — JJMusikOn needs search",
                 )
             }
             return DetectedFormat.Addon(manifest, AddonClient.normalizeBase(url))
@@ -211,7 +211,7 @@ object SourceFormats {
             .firstOrNull { it.value is JsonArray && (it.value as JsonArray).isNotEmpty() }?.key
         if (listKey != null) {
             return DetectedFormat.Unsupported(
-                "That JSON lists \"$listKey\", which is not a format ReChord reads",
+                "That JSON lists \"$listKey\", which is not a format JJMusikOn reads",
             )
         }
 
@@ -236,7 +236,7 @@ object SourceFormats {
     private suspend fun fetch(url: String): Result<String> = runCatching {
         val request = Request.Builder().url(url)
             .header("Accept", "application/json")
-            .header("User-Agent", "ReChord/v${com.music.bitchord.BuildConfig.VERSION_NAME}")
+            .header("User-Agent", "JJMusikOn/v${com.music.bitchord.BuildConfig.VERSION_NAME}")
             .build()
         Http.transportClient.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
