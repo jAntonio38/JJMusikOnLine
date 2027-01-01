@@ -437,4 +437,5 @@
     <string name="movement_soft">Suave</string>
     <string name="movement_normal">Normal</string>
     <string name="movement_strong">Fuerte</string>
+    <string name="layout_full_cover">Portada completa</string>
 </resources>

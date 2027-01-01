@@ -162,7 +162,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val showQueueHistory get() = AppSettings.showQueueHistory
         override val hideVolumeBar get() = AppSettings.hideVolumeBar
         override fun hideVolumeBarFor(layout: NowPlayingLayout) = when (layout) {
-            NowPlayingLayout.DEFAULT -> AppSettings.hideVolumeBar
+            NowPlayingLayout.DEFAULT, NowPlayingLayout.FULL_COVER -> AppSettings.hideVolumeBar
             NowPlayingLayout.VINYL -> AppSettings.hideVinylVolumeBar
             NowPlayingLayout.POSTER -> AppSettings.hidePosterVolumeBar
             NowPlayingLayout.TAPE_DECK -> AppSettings.hideTapeDeckVolumeBar
@@ -184,7 +184,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val tapeDeckReelsLevel get() = AppSettings.tapeDeckReelsLevel
         override val playerTheme get() = AppSettings.playerTheme
         override fun playerThemeFor(layout: NowPlayingLayout) = when (layout) {
-            NowPlayingLayout.DEFAULT -> AppSettings.playerTheme
+            NowPlayingLayout.DEFAULT, NowPlayingLayout.FULL_COVER -> AppSettings.playerTheme
             NowPlayingLayout.VINYL -> AppSettings.vinylPlayerTheme
             NowPlayingLayout.POSTER -> AppSettings.posterPlayerTheme
             NowPlayingLayout.TAPE_DECK -> AppSettings.tapeDeckPlayerTheme

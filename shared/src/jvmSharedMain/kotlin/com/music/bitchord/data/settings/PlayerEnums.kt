@@ -27,13 +27,20 @@ enum class AudioQuality(
     ;
 }
 
-enum class NowPlayingLayout { DEFAULT, VINYL, POSTER, TAPE_DECK, SPEAKER }
+enum class NowPlayingLayout { DEFAULT, FULL_COVER, VINYL, POSTER, TAPE_DECK, SPEAKER }
+
+/**
+ * Whether this layout is the Default player. [NowPlayingLayout.FULL_COVER] is that player too, with the cover run to the
+ * screen's edges and the page in the cover's own colours.
+ */
+val NowPlayingLayout.isDefaultPlayer: Boolean
+    get() = this == NowPlayingLayout.DEFAULT || this == NowPlayingLayout.FULL_COVER
 
 /**
  * The layouts there are to pick from, in order. The others still work where they are asked for by name — Android TV has
  * its own list — but the phone no longer offers them.
  */
-val OfferedLayouts: List<NowPlayingLayout> = listOf(NowPlayingLayout.DEFAULT, NowPlayingLayout.SPEAKER, NowPlayingLayout.VINYL)
+val OfferedLayouts: List<NowPlayingLayout> = listOf(NowPlayingLayout.DEFAULT, NowPlayingLayout.FULL_COVER, NowPlayingLayout.SPEAKER, NowPlayingLayout.VINYL)
 
 /** The layout saved as [name], or the one that stands in for it now that it is not offered. */
 fun offeredLayout(name: String?): NowPlayingLayout = when (name) {

@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.data.settings.isDefaultPlayer
 import com.music.bitchord.data.settings.SubwooferIntensity
 import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.wear.WatchInstaller
@@ -889,7 +890,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.NowPlayingLayoutChoic
     val vinylLandscapeFullDisc by AppSettings.vinylLandscapeFullDisc.collectAsStateWithLifecycle()
     val hideVolume: (NowPlayingLayout) -> Boolean = { skin ->
         when (skin) {
-            NowPlayingLayout.DEFAULT -> defaultHide
+            NowPlayingLayout.DEFAULT, NowPlayingLayout.FULL_COVER -> defaultHide
             NowPlayingLayout.VINYL -> vinylHide
             NowPlayingLayout.POSTER -> posterHide
             NowPlayingLayout.TAPE_DECK -> tapeDeckHide
@@ -898,7 +899,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.NowPlayingLayoutChoic
     }
     val themeFor: (NowPlayingLayout) -> PlayerTheme = { skin ->
         when (skin) {
-            NowPlayingLayout.DEFAULT -> defaultTheme
+            NowPlayingLayout.DEFAULT, NowPlayingLayout.FULL_COVER -> defaultTheme
             NowPlayingLayout.VINYL -> vinylTheme
             NowPlayingLayout.POSTER -> posterTheme
             NowPlayingLayout.TAPE_DECK -> tapeDeckTheme
@@ -958,7 +959,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.NowPlayingLayoutChoic
                 val volumeHidden = hideVolume(skin)
                 val setVolumeHidden: (Boolean) -> Unit = { hidden ->
                     when (skin) {
-                        NowPlayingLayout.DEFAULT -> defaultHide = hidden
+                        NowPlayingLayout.DEFAULT, NowPlayingLayout.FULL_COVER -> defaultHide = hidden
                         NowPlayingLayout.VINYL -> vinylHide = hidden
                         NowPlayingLayout.POSTER -> posterHide = hidden
                         NowPlayingLayout.TAPE_DECK -> tapeDeckHide = hidden
@@ -971,7 +972,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.NowPlayingLayoutChoic
                     trailing = { IosSwitch(checked = volumeHidden, onCheckedChange = setVolumeHidden) },
                     onClick = { setVolumeHidden(!volumeHidden) },
                 )
-                val themeOptions = if (skin == NowPlayingLayout.DEFAULT) {
+                val themeOptions = if (skin.isDefaultPlayer) {
                     listOf(PlayerTheme.DEFAULT, PlayerTheme.LEGACY, PlayerTheme.SIMPLE)
                 } else {
                     listOf(PlayerTheme.SOLID, PlayerTheme.DEFAULT, PlayerTheme.LEGACY, PlayerTheme.SIMPLE)
@@ -981,7 +982,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.NowPlayingLayoutChoic
                 }
                 val setSkinTheme: (PlayerTheme) -> Unit = { selectedTheme ->
                     when (skin) {
-                        NowPlayingLayout.DEFAULT -> defaultTheme = selectedTheme
+                        NowPlayingLayout.DEFAULT, NowPlayingLayout.FULL_COVER -> defaultTheme = selectedTheme
                         NowPlayingLayout.VINYL -> vinylTheme = selectedTheme
                         NowPlayingLayout.POSTER -> posterTheme = selectedTheme
                         NowPlayingLayout.TAPE_DECK -> tapeDeckTheme = selectedTheme

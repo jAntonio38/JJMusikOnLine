@@ -78,8 +78,8 @@ class SubwooferTest {
     }
 
     @Test
-    fun `three layouts are offered and the old names lead to them`() {
-        assertEquals(listOf(NowPlayingLayout.DEFAULT, NowPlayingLayout.SPEAKER, NowPlayingLayout.VINYL), OfferedLayouts)
+    fun `the layouts on offer are these and the old names lead to them`() {
+        assertEquals(listOf(NowPlayingLayout.DEFAULT, NowPlayingLayout.FULL_COVER, NowPlayingLayout.SPEAKER, NowPlayingLayout.VINYL), OfferedLayouts)
         assertEquals(NowPlayingLayout.SPEAKER, offeredLayout("SUBWOOFER"))
         assertEquals(NowPlayingLayout.VINYL, offeredLayout("VINYL"))
         for (gone in listOf("POSTER", "TAPE_DECK", "BARS", "", null)) assertEquals(NowPlayingLayout.DEFAULT, offeredLayout(gone))

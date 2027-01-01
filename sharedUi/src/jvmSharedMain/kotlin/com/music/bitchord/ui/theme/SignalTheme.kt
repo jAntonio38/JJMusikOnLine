@@ -102,7 +102,14 @@ object SignalTheme {
     /** The colour of the cover now playing, for [SignalPalette.COVER]. The last one known stays until the next. */
     var cover by mutableStateOf<Color?>(null)
 
-    val colors: SignalColors by derivedStateOf { signalColors(palette, cover) }
+    /** True while the player on screen is the one that takes the cover's colours whatever theme is picked. */
+    var wearsCover by mutableStateOf(false)
+
+    /** The theme picked, which the pages are in. */
+    val pageColors: SignalColors by derivedStateOf { signalColors(palette, cover) }
+
+    /** The colours to draw in now: the theme picked, or the cover's while [wearsCover]. */
+    val colors: SignalColors by derivedStateOf { if (wearsCover && cover != null) signalColors(SignalPalette.COVER, cover) else pageColors }
     internal val brush: Brush by derivedStateOf { Brush.linearGradient(listOf(colors.start, colors.end)) }
     internal val lineBrush: Brush by derivedStateOf { Brush.horizontalGradient(listOf(colors.start, colors.end)) }
 
@@ -110,10 +117,10 @@ object SignalTheme {
     val paintsPlayer: Boolean get() = palette != SignalPalette.COVER
 }
 
-/** Keeps [SignalTheme.cover] on the song playing, while the theme that needs it is the one picked. */
+/** Keeps [SignalTheme.cover] on the song playing, while something wants its colours. */
 @Composable
 fun SignalCoverEffect(artworkUrl: String?) {
-    if (SignalTheme.palette != SignalPalette.COVER) return
+    if (SignalTheme.palette != SignalPalette.COVER && !SignalTheme.wearsCover) return
     val accent = rememberArtworkPlayerAnalysis(artworkUrl).accent
     LaunchedEffect(accent) { if (accent != null) SignalTheme.cover = accent }
 }

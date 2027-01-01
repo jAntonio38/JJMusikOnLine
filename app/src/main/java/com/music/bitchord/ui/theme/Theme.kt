@@ -220,7 +220,7 @@ fun BitChordTheme(
     amoled: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val signal = SignalTheme.colors
+    val signal = SignalTheme.pageColors
     val scheme = remember(signal, amoled, darkTheme) {
         when {
             !darkTheme && !amoled -> LightColors.inTheme(signal)

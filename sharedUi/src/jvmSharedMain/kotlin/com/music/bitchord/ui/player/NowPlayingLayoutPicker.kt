@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.data.settings.isDefaultPlayer
 import com.music.bitchord.data.settings.OfferedLayouts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -63,6 +64,7 @@ import org.jetbrains.compose.resources.stringResource
 fun nowPlayingLayoutLabel(layout: NowPlayingLayout): String = stringResource(
     when (layout) {
         NowPlayingLayout.DEFAULT -> Res.string.layout_default
+        NowPlayingLayout.FULL_COVER -> Res.string.layout_full_cover
         NowPlayingLayout.VINYL -> Res.string.layout_vinyl
         NowPlayingLayout.POSTER -> Res.string.layout_poster
         NowPlayingLayout.TAPE_DECK -> Res.string.layout_tape_deck
@@ -353,7 +355,7 @@ private fun LayoutPreview(
             ).clearAndSetSemantics {},
         content = {
             BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
-                if (layout == NowPlayingLayout.DEFAULT) {
+                if (layout.isDefaultPlayer) {
                     val position = remember { PlaybackPosition().apply { report(85_500L) } }
                     NowPlayingScreen(
                         song = track, isPlaying = false, isLoading = false, position = position,

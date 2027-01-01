@@ -21,6 +21,7 @@ class SignalThemeTest {
     fun restore() {
         SignalTheme.palette = SignalPalette.SIGNAL
         SignalTheme.cover = null
+        SignalTheme.wearsCover = false
     }
 
     @Test
@@ -45,6 +46,14 @@ class SignalThemeTest {
         assertEquals(Color(0xFF2EE6F0), SignalStart, "The house colours until a cover is known")
         SignalTheme.cover = Color.Red
         assertNotEquals(Color(0xFF2EE6F0), SignalStart)
+    }
+
+    @Test
+    fun `a player in the cover's colours leaves the pages in the theme's`() {
+        SignalTheme.cover = Color.Red
+        SignalTheme.wearsCover = true
+        assertEquals(signalColors(SignalPalette.COVER, Color.Red), SignalTheme.colors)
+        assertEquals(signalColors(SignalPalette.SIGNAL), SignalTheme.pageColors)
     }
 
     @Test

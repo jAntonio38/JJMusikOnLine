@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.app
 
+import com.music.bitchord.data.settings.isDefaultPlayer
 import com.music.bitchord.ui.theme.SignalCoverEffect
 import androidx.compose.runtime.produceState
 import androidx.core.content.ContextCompat
@@ -826,7 +827,7 @@ internal fun BoxScope.AppBottomChromeBars(
         }
     }
 
-    val miniArtwork = if (nowPlayingLayout == NowPlayingLayout.DEFAULT || nowPlayingLayout == NowPlayingLayout.POSTER) {
+    val miniArtwork = if (nowPlayingLayout.isDefaultPlayer || nowPlayingLayout == NowPlayingLayout.POSTER) {
         rememberMiniAutoMixArtwork(player.song, player.queue, player.queueIndex, dock = activeDock)
     } else {
         null

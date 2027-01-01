@@ -336,8 +336,9 @@ internal fun computeHeroFadeFraction(
  * The cover still colours the page behind them; ink taken from it as well could come out
  * dark on dark. The other layouts are drawn around the sleeve's ink and keep it.
  */
-private fun playerInk(plain: Boolean, layout: NowPlayingLayout, artwork: Color): Color = when {
+private fun playerInk(plain: Boolean, layout: NowPlayingLayout, coverPage: Boolean, artwork: Color): Color = when {
     plain -> Color.White
+    coverPage -> artwork
     layout == NowPlayingLayout.DEFAULT || SignalTheme.paintsPlayer -> SignalTheme.colors.text
     else -> artwork
 }
@@ -589,6 +590,7 @@ private fun LegacyMeshBackdrop(
  */
 @Composable
 private fun LandscapeThemedBackdrop(
+    coverPage: Boolean,
     playerTheme: PlayerTheme,
     artPx: Int,
     ambient: AutoMixAmbient,
@@ -601,7 +603,7 @@ private fun LandscapeThemedBackdrop(
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier) {
-        if (SignalTheme.paintsPlayer) SignalBackdrop() else when (playerTheme) {
+        if (SignalTheme.paintsPlayer && !coverPage) SignalBackdrop() else when (playerTheme) {
             PlayerTheme.LEGACY -> LegacyMeshBackdrop(
                 ambient = ambient,
                 entry = entry,
@@ -1243,6 +1245,13 @@ fun NowPlayingScreen(
     val savedVisualizer by PlayerSettings.visualizer.collectAsStateWithLifecycle()
     // Previews are of layouts, which a visualizer would hide.
     val visualizer = if (layoutPreview) PlayerVisualizer.OFF else savedVisualizer
+    val coverPage = layout == NowPlayingLayout.FULL_COVER && visualizer == PlayerVisualizer.OFF
+    if (coverPage && !layoutPreview) {
+        DisposableEffect(Unit) {
+            SignalTheme.wearsCover = true
+            onDispose { SignalTheme.wearsCover = false }
+        }
+    }
     val modes = remember(isPlaying, shuffleEnabled, repeatMode, onToggleShuffle, onCycleRepeat) {
         PlayerModes(isPlaying, shuffleEnabled, repeatMode, onToggleShuffle, onCycleRepeat)
     }
@@ -1315,7 +1324,8 @@ fun NowPlayingScreen(
                 onLiveCanvasChanged = onLiveCanvasChanged,
                 modifier = modifier,
                 companionVideoId = companionVideoId,
-                layout = if (visualizer == PlayerVisualizer.OFF) layout else NowPlayingLayout.DEFAULT,
+                layout = if (visualizer == PlayerVisualizer.OFF && !coverPage) layout else NowPlayingLayout.DEFAULT,
+                coverPage = coverPage,
                 skin = coverSkinOf(visualizer),
                 onOpenLayoutPicker = onOpenLayoutPicker,
                 onToggleRotate = onToggleRotate,
@@ -1402,6 +1412,8 @@ private class NowPlayingArgs(
     val modifier: Modifier,
     val companionVideoId: String?,
     val layout: NowPlayingLayout,
+    /** The cover run to the edges, over a page in its own colours rather than the theme's. */
+    val coverPage: Boolean,
     val skin: CoverSkinKind?,
     val onOpenLayoutPicker: (() -> Unit)?,
     val onToggleRotate: (() -> Unit)?,
@@ -1491,7 +1503,7 @@ private fun rememberNowPlayingPrefs(args: NowPlayingArgs): NowPlayingPrefs {
         MaterialTheme.typography.labelSmall.lineHeight.takeIf { it.isSp }?.toDp() ?: 16.dp
     }
     val artTitleGap = if (compactPortrait) 8.dp else if (args.skin != null) 20.dp else 12.dp
-    val fullBleedArt = args.skin == null && (args.previewFullBleedArtwork ?: savedFullBleed)
+    val fullBleedArt = args.skin == null && (args.coverPage || (args.previewFullBleedArtwork ?: savedFullBleed))
     // Said by the header instead, where there is one.
     val hideSongStatus = songStatusHidden ||
         (!sideways && showsPlayerHeader(args.layout, fullBleedArt && fullBleedArtworkAvailable(args.windowWidth)))
@@ -3104,7 +3116,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
     val frostOff by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val frost = if (frostOff) null else PlayerPlatform.host.rememberPlayerFrost()
     val plainInk = disableBlendEffects
-    CompositionLocalProvider(LocalPlayerAccent provides playerInk(plainInk, layout, trackAccent)) {
+    CompositionLocalProvider(LocalPlayerAccent provides playerInk(plainInk, layout, coverPage, trackAccent)) {
     FrostedPlayerFrame(
         modifier = modifier,
         // Off where a music video is the backdrop: it can go bright under the
@@ -3498,6 +3510,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                         // The whole screen is the sheets' frost source: there is
                         // no full-bleed banner here to be it instead.
                         LandscapeThemedBackdrop(
+                            coverPage = coverPage,
                             playerTheme = playerTheme,
                             artPx = artPx,
                             ambient = ambient,
@@ -3843,7 +3856,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                                 }
                             },
                             alpha = {
-                                if (spotifyCanvasPresentation || fullArtworkBackdropAlpha >= 1f || SignalTheme.paintsPlayer) 0f else 1f
+                                if (spotifyCanvasPresentation || fullArtworkBackdropAlpha >= 1f || (SignalTheme.paintsPlayer && !coverPage)) 0f else 1f
                             },
                         )
                     }
@@ -3852,7 +3865,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                             .then(if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = -1f) else Modifier)
                             .graphicsLayer { alpha = fullArtworkBackdropAlpha },
                     )
-                    if (SignalTheme.paintsPlayer && !spotifyCanvasPresentation) {
+                    if (SignalTheme.paintsPlayer && !coverPage && !spotifyCanvasPresentation) {
                         SignalBackdrop(if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = -1f) else Modifier)
                     }
                 }
